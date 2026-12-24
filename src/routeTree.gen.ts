@@ -19,6 +19,7 @@ import { Route as AuthenticatedOutletsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/roles'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
+import { Route as AuthenticatedSupportTicketsRouteImport } from './routes/_authenticated/support-tickets'
 import { Route as AuthenticatedTableSessionsRouteImport } from './routes/_authenticated/table-sessions'
 import { Route as AuthenticatedTablesRouteImport } from './routes/_authenticated/tables'
 
@@ -73,6 +74,12 @@ const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSupportTicketsRoute =
+  AuthenticatedSupportTicketsRouteImport.update({
+    id: '/support-tickets',
+    path: '/support-tickets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTableSessionsRoute =
   AuthenticatedTableSessionsRouteImport.update({
     id: '/table-sessions',
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/roles': typeof AuthenticatedRolesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/support-tickets': typeof AuthenticatedSupportTicketsRoute
   '/table-sessions': typeof AuthenticatedTableSessionsRoute
   '/tables': typeof AuthenticatedTablesRoute
 }
@@ -108,6 +116,7 @@ export interface FileRoutesByTo {
   '/roles': typeof AuthenticatedRolesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/support-tickets': typeof AuthenticatedSupportTicketsRoute
   '/table-sessions': typeof AuthenticatedTableSessionsRoute
   '/tables': typeof AuthenticatedTablesRoute
 }
@@ -123,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/roles': typeof AuthenticatedRolesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/_authenticated/support-tickets': typeof AuthenticatedSupportTicketsRoute
   '/_authenticated/table-sessions': typeof AuthenticatedTableSessionsRoute
   '/_authenticated/tables': typeof AuthenticatedTablesRoute
 }
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/staff'
+    | '/support-tickets'
     | '/table-sessions'
     | '/tables'
   fileRoutesByTo: FileRoutesByTo
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/settings'
     | '/staff'
+    | '/support-tickets'
     | '/table-sessions'
     | '/tables'
   id:
@@ -165,6 +177,7 @@ export interface FileRouteTypes {
     | '/_authenticated/roles'
     | '/_authenticated/settings'
     | '/_authenticated/staff'
+    | '/_authenticated/support-tickets'
     | '/_authenticated/table-sessions'
     | '/_authenticated/tables'
   fileRoutesById: FileRoutesById
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/support-tickets': {
+      id: '/_authenticated/support-tickets'
+      path: '/support-tickets'
+      fullPath: '/support-tickets'
+      preLoaderRoute: typeof AuthenticatedSupportTicketsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/table-sessions': {
       id: '/_authenticated/table-sessions'
       path: '/table-sessions'
@@ -272,6 +292,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedRolesRoute: typeof AuthenticatedRolesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
+  AuthenticatedSupportTicketsRoute: typeof AuthenticatedSupportTicketsRoute
   AuthenticatedTableSessionsRoute: typeof AuthenticatedTableSessionsRoute
   AuthenticatedTablesRoute: typeof AuthenticatedTablesRoute
 }
@@ -285,6 +306,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedRolesRoute: AuthenticatedRolesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
+  AuthenticatedSupportTicketsRoute: AuthenticatedSupportTicketsRoute,
   AuthenticatedTableSessionsRoute: AuthenticatedTableSessionsRoute,
   AuthenticatedTablesRoute: AuthenticatedTablesRoute,
 }

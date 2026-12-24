@@ -7,6 +7,7 @@ import type { FormEvent } from 'react'
 import {
   ApiError,
   bulkCreateAdminTables,
+  deleteAdminTable,
   createAdminTable,
   getAdminOutlets,
   getAdminTable,
@@ -475,6 +476,8 @@ export function TablesPage() {
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isDownloadingQr, setIsDownloadingQr] = useState(false)
+  const [isDeletingTable, setIsDeletingTable] = useState(false)
+  const [isConfirmingDeleteTable, setIsConfirmingDeleteTable] = useState(false)
 
   const handleUnauthorized = useCallback(
     (message: string) => {
@@ -579,6 +582,31 @@ export function TablesPage() {
           ? error.message
           : 'Tidak dapat mengganti token QR.',
       )
+    }
+  }
+
+  async function handleDeleteTable() {
+    if (!selectedTableId) return
+    setIsDeletingTable(true)
+    try {
+      await deleteAdminTable(selectedTableId)
+      toast.success('Meja berhasil dihapus.')
+      setSelectedTableId(null)
+      setSelectedTable(null)
+      setIsConfirmingDeleteTable(false)
+      await loadTables()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat menghapus meja. Meja yang memiliki riwayat sesi tidak dapat dihapus.',
+        )
+      }
+    } finally {
+      setIsDeletingTable(false)
     }
   }
 
@@ -730,7 +758,9 @@ export function TablesPage() {
                             type="button"
                             size="sm"
                             onClick={() => {
+                              setIsConfirmingDeleteTable(false)
                               setPanelMode(null)
+                              setSelectedTable(null)
                               setSelectedTableId(table.id)
                             }}
                           >
@@ -796,10 +826,46 @@ export function TablesPage() {
                   type="button"
                   variant="outline"
                   onClick={() => void handleRegenerateQr()}
+                  disabled={isDeletingTable}
                 >
                   <RefreshCwIcon data-icon="inline-start" />
                   Ganti Token QR
                 </Button>
+                {isConfirmingDeleteTable ? (
+                  <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 p-3">
+                    <p className="text-sm text-muted-foreground">
+                      Meja yang sudah memiliki riwayat sesi mungkin tidak dapat
+                      dihapus.
+                    </p>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => void handleDeleteTable()}
+                        disabled={isDeletingTable}
+                      >
+                        {isDeletingTable ? 'Menghapus...' : 'Ya, hapus meja'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsConfirmingDeleteTable(false)}
+                        disabled={isDeletingTable}
+                      >
+                        Batal
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => setIsConfirmingDeleteTable(true)}
+                    disabled={isDeletingTable}
+                  >
+                    Hapus Meja
+                  </Button>
+                )}
               </CardContent>
             ) : null}
           </Card>

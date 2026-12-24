@@ -8,6 +8,8 @@ import {
   ApiError,
   createAdminModifierGroup,
   createAdminModifierOption,
+  deleteAdminModifierGroup,
+  deleteAdminModifierOption,
   getAdminModifierGroup,
   getAdminModifierGroups,
   updateAdminModifierGroup,
@@ -478,6 +480,12 @@ export function ModifierMenuPage() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
   const [detailVersion, setDetailVersion] = useState(0)
   const [savingOptionId, setSavingOptionId] = useState<string | null>(null)
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false)
+  const [deletingGroup, setDeletingGroup] = useState(false)
+  const [confirmDeleteOptionId, setConfirmDeleteOptionId] = useState<
+    string | null
+  >(null)
+  const [deletingOptionId, setDeletingOptionId] = useState<string | null>(null)
 
   const handleUnauthorized = useCallback(
     (message: string) => {
@@ -609,6 +617,45 @@ export function ModifierMenuPage() {
     }
   }
 
+  async function handleDeleteGroup() {
+    if (!selectedGroupId) return
+    setDeletingGroup(true)
+    try {
+      await deleteAdminModifierGroup(selectedGroupId)
+      toast.success('Grup modifier berhasil dihapus.')
+      setConfirmDeleteGroup(false)
+      setSelectedGroupId(null)
+      setSelectedGroup(null)
+      await loadGroups()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        showModifierError(error, 'Tidak dapat menghapus grup modifier.')
+      }
+    } finally {
+      setDeletingGroup(false)
+    }
+  }
+
+  async function handleDeleteOption(optionId: string) {
+    setDeletingOptionId(optionId)
+    try {
+      await deleteAdminModifierOption(optionId)
+      toast.success('Pilihan modifier berhasil dihapus.')
+      setConfirmDeleteOptionId(null)
+      setDetailVersion((version) => version + 1)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        showModifierError(error, 'Tidak dapat menghapus pilihan modifier.')
+      }
+    } finally {
+      setDeletingOptionId(null)
+    }
+  }
+
   const selectedSummary =
     groups.find((group) => group.id === selectedGroupId) ?? null
 
@@ -723,6 +770,8 @@ export function ModifierMenuPage() {
                             if (selectedGroupId !== group.id) {
                               setSelectedGroup(null)
                             }
+                            setConfirmDeleteGroup(false)
+                            setConfirmDeleteOptionId(null)
                             setSelectedGroupId(group.id)
                           }}
                         >
@@ -807,9 +856,43 @@ export function ModifierMenuPage() {
                         type="button"
                         variant="outline"
                         onClick={() => setPanelMode('edit')}
+                        disabled={deletingGroup}
                       >
                         Edit Grup
                       </Button>
+                      {confirmDeleteGroup ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="mr-auto text-sm text-muted-foreground">
+                            Hapus grup modifier ini?
+                          </span>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => void handleDeleteGroup()}
+                            disabled={deletingGroup}
+                          >
+                            {deletingGroup ? 'Menghapus...' : 'Ya, hapus grup'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setConfirmDeleteGroup(false)}
+                            disabled={deletingGroup}
+                          >
+                            Batal
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => setConfirmDeleteGroup(true)}
+                          disabled={deletingGroup}
+                        >
+                          <Trash2Icon data-icon="inline-start" />
+                          Hapus Grup
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <p className="text-sm text-muted-foreground">
@@ -859,7 +942,10 @@ export function ModifierMenuPage() {
                                 <Checkbox
                                   id={`modifier-option-${option.id}`}
                                   checked={option.is_available}
-                                  disabled={savingOptionId === option.id}
+                                  disabled={
+                                    savingOptionId === option.id ||
+                                    deletingOptionId !== null
+                                  }
                                   onCheckedChange={(checked) =>
                                     void handleToggleOption(
                                       option.id,
@@ -872,6 +958,45 @@ export function ModifierMenuPage() {
                                 </span>
                               </FieldLabel>
                             </Field>
+                            {confirmDeleteOptionId === option.id ? (
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() =>
+                                    void handleDeleteOption(option.id)
+                                  }
+                                  disabled={deletingOptionId !== null}
+                                >
+                                  {deletingOptionId === option.id
+                                    ? 'Menghapus...'
+                                    : 'Ya, hapus'}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setConfirmDeleteOptionId(null)}
+                                  disabled={deletingOptionId !== null}
+                                >
+                                  Batal
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Hapus pilihan ${option.name}`}
+                                onClick={() =>
+                                  setConfirmDeleteOptionId(option.id)
+                                }
+                                disabled={deletingOptionId !== null}
+                              >
+                                <Trash2Icon />
+                              </Button>
+                            )}
                           </div>
                         ))}
                       </div>

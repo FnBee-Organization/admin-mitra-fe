@@ -297,6 +297,45 @@ export type AdminTableSession = {
   unpaid_total?: number
 }
 
+export type AdminSupportTicketStatus =
+  | string
+  | {
+      name?: string
+      slug?: string
+    }
+
+export type AdminSupportTicketMessage = {
+  id?: string | number
+  sender_type?: string
+  sender_name?: string | null
+  body?: string | null
+  message?: string | null
+  created_at?: string | null
+}
+
+export type AdminSupportTicket = {
+  support_number: string
+  subject: string
+  category?: string | null
+  priority?: string | null
+  status?: AdminSupportTicketStatus | null
+  created_at?: string | null
+  updated_at?: string | null
+  messages?: AdminSupportTicketMessage[]
+}
+
+export type AdminSupportTicketDetail = {
+  ticket: AdminSupportTicket
+  messages: AdminSupportTicketMessage[]
+}
+
+export type CreateAdminSupportTicketPayload = {
+  subject: string
+  category: string
+  priority: string
+  body: string
+}
+
 export type CreateAdminTablePayload = {
   outlet_id: string
   table_number: string
@@ -419,6 +458,87 @@ function unwrapData<T>(response: DataEnvelope<T> | T): T {
     return response.data
   }
   return response
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function parseAdminSupportTicketMessage(
+  value: unknown,
+): AdminSupportTicketMessage {
+  if (!isRecord(value)) {
+    throw new Error('Respons percakapan tiket tidak valid.')
+  }
+  const body =
+    typeof value.body === 'string'
+      ? value.body
+      : typeof value.message === 'string'
+        ? value.message
+        : null
+  if (body === null) {
+    throw new Error('Pesan pada percakapan tiket tidak valid.')
+  }
+
+  return {
+    id:
+      typeof value.id === 'string' || typeof value.id === 'number'
+        ? value.id
+        : undefined,
+    sender_type:
+      typeof value.sender_type === 'string' ? value.sender_type : undefined,
+    sender_name:
+      typeof value.sender_name === 'string' ? value.sender_name : null,
+    body,
+    created_at: typeof value.created_at === 'string' ? value.created_at : null,
+  }
+}
+
+function parseAdminSupportTicket(value: unknown): AdminSupportTicket {
+  if (!isRecord(value) || typeof value.subject !== 'string') {
+    throw new Error('Respons tiket bantuan tidak valid.')
+  }
+  const ticketNumber = [
+    value.partner_ticket_number,
+    value.support_number,
+    value.ticket_number,
+  ].find((candidate): candidate is string => {
+    return typeof candidate === 'string' && candidate.trim().length > 0
+  })
+  if (!ticketNumber) {
+    throw new Error('Respons tiket tidak menyertakan nomor tiket.')
+  }
+
+  let status: AdminSupportTicketStatus | null | undefined
+  if (typeof value.status === 'string' || value.status === null) {
+    status = value.status
+  } else if (isRecord(value.status)) {
+    status = {
+      name:
+        typeof value.status.name === 'string' ? value.status.name : undefined,
+      slug:
+        typeof value.status.slug === 'string' ? value.status.slug : undefined,
+    }
+  }
+
+  let messages: AdminSupportTicketMessage[] | undefined
+  if (value.messages !== undefined) {
+    if (!Array.isArray(value.messages)) {
+      throw new Error('Respons percakapan tiket tidak valid.')
+    }
+    messages = value.messages.map(parseAdminSupportTicketMessage)
+  }
+
+  return {
+    support_number: ticketNumber,
+    subject: value.subject,
+    category: typeof value.category === 'string' ? value.category : null,
+    priority: typeof value.priority === 'string' ? value.priority : null,
+    status,
+    created_at: typeof value.created_at === 'string' ? value.created_at : null,
+    updated_at: typeof value.updated_at === 'string' ? value.updated_at : null,
+    messages,
+  }
 }
 
 export function getAdminInfo(): Promise<AdminInfo> {
@@ -560,6 +680,13 @@ export async function updateAdminMenuCategory(
   )
 }
 
+export async function deleteAdminMenuCategory(id: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menu-categories/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
+}
+
 export async function updateAdminMenuCategoryOrder(
   ids: string[],
 ): Promise<void> {
@@ -607,6 +734,13 @@ export async function updateAdminModifierGroup(
   )
 }
 
+export async function deleteAdminModifierGroup(id: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/modifier-groups/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
+}
+
 export async function createAdminModifierOption(
   groupId: string,
   payload: CreateAdminModifierOptionPayload,
@@ -630,6 +764,15 @@ export async function updateAdminModifierOption(
       method: 'PATCH',
       body: payload,
     },
+  )
+}
+
+export async function deleteAdminModifierOption(
+  optionId: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/modifier-options/${encodeURIComponent(optionId)}`,
+    { method: 'DELETE' },
   )
 }
 
@@ -830,6 +973,12 @@ export async function updateAdminTable(
   return unwrapData(response)
 }
 
+export async function deleteAdminTable(id: string): Promise<void> {
+  await apiRequest<unknown>(`/api/v1/admin/tables/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
 export async function regenerateAdminTableQr(id: string): Promise<void> {
   await apiRequest<unknown>(
     `/api/v1/admin/tables/${encodeURIComponent(id)}/qr/regenerate`,
@@ -851,6 +1000,79 @@ export async function closeAdminTableSession(id: string): Promise<void> {
       method: 'POST',
       body: { force: false },
     },
+  )
+}
+
+export async function getAdminSupportTickets(): Promise<AdminSupportTicket[]> {
+  const response = await apiRequest<unknown>('/api/v1/admin/support-tickets')
+  const tickets = unwrapData(response)
+  if (!Array.isArray(tickets)) {
+    throw new Error('Respons daftar tiket bantuan tidak valid.')
+  }
+  return tickets.map(parseAdminSupportTicket)
+}
+
+export async function createAdminSupportTicket(
+  payload: CreateAdminSupportTicketPayload,
+): Promise<void> {
+  await apiRequest<unknown>('/api/v1/admin/support-tickets', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function getAdminSupportTicket(
+  ticketNumber: string,
+): Promise<AdminSupportTicketDetail> {
+  const response = await apiRequest<unknown>(
+    `/api/v1/admin/support-tickets/${encodeURIComponent(ticketNumber)}`,
+  )
+  const data = unwrapData(response)
+  if (!isRecord(data)) {
+    throw new Error('Respons detail tiket bantuan tidak valid.')
+  }
+
+  if ('ticket' in data) {
+    const ticket = parseAdminSupportTicket(data.ticket)
+    const rawMessages = data.messages ?? ticket.messages
+    if (!Array.isArray(rawMessages)) {
+      throw new Error('Respons detail tiket tidak menyertakan percakapan.')
+    }
+    return {
+      ticket,
+      messages: rawMessages.map(parseAdminSupportTicketMessage),
+    }
+  }
+
+  const ticket = parseAdminSupportTicket(data)
+  if (!ticket.messages) {
+    throw new Error('Respons detail tiket tidak menyertakan percakapan.')
+  }
+  return {
+    ticket,
+    messages: ticket.messages,
+  }
+}
+
+export async function replyAdminSupportTicket(
+  ticketNumber: string,
+  body: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/support-tickets/${encodeURIComponent(ticketNumber)}/messages`,
+    {
+      method: 'POST',
+      body: { body },
+    },
+  )
+}
+
+export async function closeAdminSupportTicket(
+  ticketNumber: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/support-tickets/${encodeURIComponent(ticketNumber)}/close`,
+    { method: 'POST' },
   )
 }
 
@@ -951,4 +1173,10 @@ export async function updateAdminRole(
     },
   )
   return unwrapData(response)
+}
+
+export async function deleteAdminRole(id: string): Promise<void> {
+  await apiRequest<unknown>(`/api/v1/admin/roles/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
 }

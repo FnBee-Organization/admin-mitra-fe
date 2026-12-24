@@ -5,6 +5,7 @@ import {
   Clock3Icon,
   LayoutDashboardIcon,
   ListTreeIcon,
+  LifeBuoyIcon,
   UtensilsIcon,
   TablePropertiesIcon,
   SlidersHorizontalIcon,
@@ -63,6 +64,11 @@ const navMain = [
     title: 'Sesi Meja',
     url: '/table-sessions',
     icon: <Clock3Icon />,
+  },
+  {
+    title: 'Tiket Bantuan',
+    url: '/support-tickets',
+    icon: <LifeBuoyIcon />,
   },
   {
     title: 'Staf',

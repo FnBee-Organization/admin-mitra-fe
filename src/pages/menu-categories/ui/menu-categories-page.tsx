@@ -25,6 +25,7 @@ import { z } from 'zod'
 import {
   ApiError,
   createAdminMenuCategory,
+  deleteAdminMenuCategory,
   getAdminMenuCategories,
   updateAdminMenuCategory,
   updateAdminMenuCategoryOrder,
@@ -244,9 +245,19 @@ function CategoryForm({
 function CategoryDetails({
   category,
   onEdit,
+  onDelete,
+  isDeleting,
+  isConfirmingDelete,
+  onConfirmDelete,
+  onCancelDelete,
 }: {
   category: AdminMenuCategory | null
   onEdit: () => void
+  onDelete: () => void
+  isDeleting: boolean
+  isConfirmingDelete: boolean
+  onConfirmDelete: () => void
+  onCancelDelete: () => void
 }) {
   if (!category) {
     return (
@@ -289,9 +300,50 @@ function CategoryDetails({
             <dd className="mt-1">{category.menus_count}</dd>
           </div>
         </dl>
-        <Button type="button" variant="outline" onClick={onEdit}>
-          Edit Kategori
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onEdit}
+            disabled={isDeleting}
+          >
+            Edit Kategori
+          </Button>
+          {isConfirmingDelete ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 p-3">
+              <p className="text-sm text-muted-foreground">
+                Menu di kategori ini akan tetap ada tanpa kategori.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={onDelete}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? 'Menghapus...' : 'Ya, hapus kategori'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onCancelDelete}
+                  disabled={isDeleting}
+                >
+                  Batal
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onConfirmDelete}
+              disabled={isDeleting}
+            >
+              Hapus Kategori
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   )
@@ -308,6 +360,9 @@ export function MenuCategoriesPage() {
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSavingOrder, setIsSavingOrder] = useState(false)
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false)
+  const [isConfirmingDeleteCategory, setIsConfirmingDeleteCategory] =
+    useState(false)
   const [hasError, setHasError] = useState(false)
 
   const sensors = useSensors(
@@ -364,6 +419,7 @@ export function MenuCategoriesPage() {
 
   function handleSelectCategory(id: string) {
     setPanelMode(null)
+    setIsConfirmingDeleteCategory(false)
     setSelectedCategoryId(id)
   }
 
@@ -398,9 +454,30 @@ export function MenuCategoriesPage() {
     }
   }
 
+  async function handleDeleteCategory() {
+    if (!selectedCategory) return
+    setIsDeletingCategory(true)
+    try {
+      await deleteAdminMenuCategory(selectedCategory.id)
+      toast.success('Kategori menu berhasil dihapus.')
+      setSelectedCategoryId(null)
+      setIsConfirmingDeleteCategory(false)
+      await loadCategories()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        showCategoryError(error, 'Tidak dapat menghapus kategori menu.')
+      }
+    } finally {
+      setIsDeletingCategory(false)
+    }
+  }
+
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
-    if (!over || active.id === over.id || isSavingOrder) return
+    if (!over || active.id === over.id || isSavingOrder || isDeletingCategory)
+      return
 
     const oldIndex = categories.findIndex(
       (category) => category.id === active.id,
@@ -547,7 +624,9 @@ export function MenuCategoriesPage() {
                           key={category.id}
                           category={category}
                           isSelected={category.id === selectedCategoryId}
-                          isDisabled={isSavingOrder || isLoading}
+                          isDisabled={
+                            isSavingOrder || isLoading || isDeletingCategory
+                          }
                           onSelect={() =>
                             void handleSelectCategory(category.id)
                           }
@@ -582,6 +661,11 @@ export function MenuCategoriesPage() {
           <CategoryDetails
             category={selectedCategory}
             onEdit={() => setPanelMode('edit')}
+            onDelete={() => void handleDeleteCategory()}
+            isDeleting={isDeletingCategory}
+            isConfirmingDelete={isConfirmingDeleteCategory}
+            onConfirmDelete={() => setIsConfirmingDeleteCategory(true)}
+            onCancelDelete={() => setIsConfirmingDeleteCategory(false)}
           />
         )}
       </div>

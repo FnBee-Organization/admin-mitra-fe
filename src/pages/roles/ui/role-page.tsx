@@ -7,6 +7,7 @@ import { z } from 'zod'
 import {
   ApiError,
   createAdminRole,
+  deleteAdminRole,
   getAdminPermissions,
   getAdminRole,
   getAdminRoles,
@@ -279,6 +280,8 @@ export function RolePage() {
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const [isDeletingRole, setIsDeletingRole] = useState(false)
+  const [isConfirmingDeleteRole, setIsConfirmingDeleteRole] = useState(false)
   const [hasError, setHasError] = useState(false)
 
   const handleUnauthorized = useCallback(
@@ -323,6 +326,7 @@ export function RolePage() {
 
   async function handleSelectRole(id: string) {
     setPanelMode(null)
+    setIsConfirmingDeleteRole(false)
     setIsLoadingDetail(true)
     try {
       setSelectedRole(await getAdminRole(id))
@@ -369,6 +373,29 @@ export function RolePage() {
       } else {
         notifyRoleError(error, 'Tidak dapat memperbarui permission role.')
       }
+    }
+  }
+
+  async function handleDeleteRole() {
+    if (!selectedRole || selectedRole.is_system) return
+    setIsDeletingRole(true)
+    try {
+      await deleteAdminRole(selectedRole.id)
+      toast.success('Role custom berhasil dihapus.')
+      setSelectedRole(null)
+      setIsConfirmingDeleteRole(false)
+      await loadData()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        notifyRoleError(
+          error,
+          'Tidak dapat menghapus role. Pastikan role tidak sedang dipakai staf.',
+        )
+      }
+    } finally {
+      setIsDeletingRole(false)
     }
   }
 
@@ -573,10 +600,46 @@ export function RolePage() {
                     type="button"
                     variant="outline"
                     onClick={() => setPanelMode('edit')}
+                    disabled={isDeletingRole}
                   >
                     <ShieldCheckIcon data-icon="inline-start" />
                     Edit Permission
                   </Button>
+                  {!selectedRole.is_system ? (
+                    isConfirmingDeleteRole ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="mr-auto text-sm text-muted-foreground">
+                          Hapus role custom ini? Role yang masih dipakai staf
+                          dapat ditolak server.
+                        </span>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => void handleDeleteRole()}
+                          disabled={isDeletingRole}
+                        >
+                          {isDeletingRole ? 'Menghapus...' : 'Ya, hapus role'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setIsConfirmingDeleteRole(false)}
+                          disabled={isDeletingRole}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => setIsConfirmingDeleteRole(true)}
+                        disabled={isDeletingRole}
+                      >
+                        Hapus Role Custom
+                      </Button>
+                    )
+                  ) : null}
                 </>
               )}
             </CardContent>
