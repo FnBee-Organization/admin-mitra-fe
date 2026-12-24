@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "api-requests": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./mcp/mcp-server.mjs",
+        "--bundle",
+        "./mcp/mcp-bundle.json"
+      ]
+    }
+  }
+}
