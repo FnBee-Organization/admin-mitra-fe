@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { PlusIcon, PrinterIcon, QrCodeIcon, RefreshCwIcon } from 'lucide-react'
+import { PlusIcon, PrinterIcon, RefreshCwIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { FormEvent } from 'react'
 
@@ -10,6 +10,7 @@ import {
   createAdminTable,
   getAdminOutlets,
   getAdminTable,
+  getAdminTableQrSvg,
   getAdminTables,
   regenerateAdminTableQr,
   updateAdminTable,
@@ -46,6 +47,194 @@ import {
 } from '@/shared/ui/table'
 
 type PanelMode = 'create' | 'bulk' | 'edit' | null
+
+function escapeSvgText(value: string) {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&apos;',
+      })[character] ?? character,
+  )
+}
+
+function createTableQrCardSvg(
+  qrSvg: string,
+  businessName: string,
+  outletName: string,
+  tableNumber: string,
+) {
+  const qrDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
+  <rect x="2" y="2" width="396" height="556" rx="18" fill="#ffffff" stroke="#d1d5db" stroke-width="2"/>
+  <text x="200" y="52" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#202124">${escapeSvgText(businessName)}</text>
+  <text x="200" y="81" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#747780">${escapeSvgText(outletName)}</text>
+  <image href="${qrDataUrl}" x="55" y="105" width="290" height="290" preserveAspectRatio="xMidYMid meet"/>
+  <text x="200" y="442" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" letter-spacing="4" fill="#747780">MEJA</text>
+  <text x="200" y="492" text-anchor="middle" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#202124">${escapeSvgText(tableNumber)}</text>
+  <text x="200" y="533" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#747780">Scan untuk lihat menu &amp; pesan</text>
+</svg>`
+}
+
+function TableQrCell({
+  table,
+  businessName,
+  onUnauthorized,
+}: {
+  table: AdminTable
+  businessName: string
+  onUnauthorized: (message: string) => void
+}) {
+  const [qrUrl, setQrUrl] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [retryCount, setRetryCount] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | null = null
+    setIsLoading(true)
+    setQrUrl(null)
+    setErrorMessage(null)
+
+    getAdminTableQrSvg(table.id)
+      .then((svg) => {
+        if (!svg.includes('<svg')) {
+          throw new Error('Endpoint tidak mengembalikan SVG QR yang valid.')
+        }
+        const card = createTableQrCardSvg(
+          svg,
+          businessName,
+          table.outlet?.name ?? table.outlet_name ?? '',
+          table.table_number,
+        )
+        const nextObjectUrl = URL.createObjectURL(
+          new Blob([card], { type: 'image/svg+xml' }),
+        )
+        if (cancelled) {
+          URL.revokeObjectURL(nextObjectUrl)
+          return
+        }
+        objectUrl = nextObjectUrl
+        setQrUrl(nextObjectUrl)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        if (error instanceof ApiError && error.status === 401) {
+          onUnauthorized(error.message)
+          setErrorMessage(error.message)
+        } else {
+          setErrorMessage(
+            error instanceof ApiError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'Tidak dapat memuat QR meja.',
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [
+    businessName,
+    onUnauthorized,
+    retryCount,
+    table.id,
+    table.outlet?.name,
+    table.outlet_name,
+    table.table_number,
+  ])
+
+  return (
+    <div className="flex min-w-20 flex-col items-center gap-2">
+      {qrUrl ? (
+        <img
+          src={qrUrl}
+          alt={`Kartu QR ${businessName}, ${table.outlet?.name ?? table.outlet_name ?? ''}, meja ${table.table_number}`}
+          className="h-[67px] w-12 rounded-md border bg-white object-contain"
+        />
+      ) : isLoading ? (
+        <span className="text-xs text-muted-foreground">Memuat QR...</span>
+      ) : errorMessage ? (
+        <span className="max-w-40 text-xs text-destructive">
+          {errorMessage}
+        </span>
+      ) : null}
+      {errorMessage ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Coba Lagi
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+async function downloadTableQrPng(table: AdminTable, businessName: string) {
+  const qrSvg = await getAdminTableQrSvg(table.id)
+  if (!qrSvg.includes('<svg')) {
+    throw new Error('Endpoint tidak mengembalikan SVG QR yang valid.')
+  }
+
+  const cardSvg = createTableQrCardSvg(
+    qrSvg,
+    businessName,
+    table.outlet?.name ?? table.outlet_name ?? '',
+    table.table_number,
+  )
+  const svgUrl = URL.createObjectURL(
+    new Blob([cardSvg], { type: 'image/svg+xml' }),
+  )
+  const image = new Image()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () =>
+        reject(new Error('Tidak dapat menyiapkan gambar kartu QR.'))
+      image.src = svgUrl
+    })
+  } finally {
+    URL.revokeObjectURL(svgUrl)
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 1680
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Browser tidak mendukung konversi PNG.')
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const png = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('Browser gagal membuat berkas PNG.'))
+    }, 'image/png')
+  })
+
+  const objectUrl = URL.createObjectURL(png)
+  const link = document.createElement('a')
+  const safeTableNumber = table.table_number.replace(/[^a-z0-9_-]/gi, '-')
+  link.href = objectUrl
+  link.download = `qr-meja-${safeTableNumber}.png`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+}
 
 function TableForm({
   mode,
@@ -278,13 +467,14 @@ function TableForm({
 
 export function TablesPage() {
   const navigate = useNavigate()
-  const { setProfile } = useAdminProfile()
+  const { profile, setProfile } = useAdminProfile()
   const [tables, setTables] = useState<AdminTable[]>([])
   const [outlets, setOutlets] = useState<AdminOutlet[]>([])
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null)
   const [selectedTable, setSelectedTable] = useState<AdminTable | null>(null)
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isDownloadingQr, setIsDownloadingQr] = useState(false)
 
   const handleUnauthorized = useCallback(
     (message: string) => {
@@ -392,18 +582,6 @@ export function TablesPage() {
     }
   }
 
-  function openQr(table: AdminTable) {
-    if (table.qr_url) {
-      window.open(table.qr_url, '_blank', 'noopener,noreferrer')
-      return
-    }
-    window.open(
-      `${API_BASE_URL}/api/v1/admin/tables/${table.id}/qr?format=card`,
-      '_blank',
-      'noopener,noreferrer',
-    )
-  }
-
   function openPrint() {
     if (!outlets[0]) return
     window.open(
@@ -411,6 +589,27 @@ export function TablesPage() {
       '_blank',
       'noopener,noreferrer',
     )
+  }
+
+  async function handleDownloadSelectedQr() {
+    if (!selectedTable) return
+    setIsDownloadingQr(true)
+    try {
+      await downloadTableQrPng(selectedTable, profile?.business_name ?? '')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      }
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'Tidak dapat mengunduh QR dalam format PNG.',
+      )
+    } finally {
+      setIsDownloadingQr(false)
+    }
   }
 
   const activeCount = tables.filter((table) => table.is_active).length
@@ -425,9 +624,14 @@ export function TablesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={openPrint}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={openPrint}
+            title="Membuka lembar cetak kartu QR, 9 kartu per halaman A4"
+          >
             <PrinterIcon data-icon="inline-start" />
-            Cetak QR
+            Cetak Kartu QR
           </Button>
           <Button
             type="button"
@@ -485,6 +689,7 @@ export function TablesPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nomor</TableHead>
+                    <TableHead>QR</TableHead>
                     <TableHead>Outlet</TableHead>
                     <TableHead>Kapasitas</TableHead>
                     <TableHead>Status</TableHead>
@@ -501,6 +706,14 @@ export function TablesPage() {
                         {table.table_number}
                       </TableCell>
                       <TableCell>
+                        <TableQrCell
+                          key={table.id}
+                          table={table}
+                          businessName={profile?.business_name ?? ''}
+                          onUnauthorized={handleUnauthorized}
+                        />
+                      </TableCell>
+                      <TableCell>
                         {table.outlet?.name ?? table.outlet_name ?? '-'}
                       </TableCell>
                       <TableCell>{table.capacity} orang</TableCell>
@@ -513,15 +726,6 @@ export function TablesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openQr(table)}
-                          >
-                            <QrCodeIcon data-icon="inline-start" />
-                            QR
-                          </Button>
                           <Button
                             type="button"
                             size="sm"
@@ -583,10 +787,10 @@ export function TablesPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => openQr(selectedTable)}
+                  onClick={() => void handleDownloadSelectedQr()}
+                  disabled={isDownloadingQr}
                 >
-                  <QrCodeIcon data-icon="inline-start" />
-                  Unduh / Buka QR
+                  {isDownloadingQr ? 'Menyiapkan PNG...' : 'Unduh PNG'}
                 </Button>
                 <Button
                   type="button"

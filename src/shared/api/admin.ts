@@ -783,6 +783,13 @@ export async function getAdminTable(id: string): Promise<AdminTable> {
   return unwrapData(response)
 }
 
+export async function getAdminTableQrSvg(id: string): Promise<string> {
+  return apiRequest<string>(
+    `/api/v1/admin/tables/${encodeURIComponent(id)}/qr?format=svg`,
+    { responseType: 'text' },
+  )
+}
+
 export async function createAdminTable(
   payload: CreateAdminTablePayload,
 ): Promise<AdminTable> {

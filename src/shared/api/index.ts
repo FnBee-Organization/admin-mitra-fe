@@ -16,6 +16,7 @@ export {
   getAdminMenu,
   getAdminMenus,
   getAdminTable,
+  getAdminTableQrSvg,
   getAdminTables,
   getAdminTableSessions,
   getAdminMenuCategories,

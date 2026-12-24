@@ -64,15 +64,24 @@ function extractError(body: unknown, status: number): ApiError {
 export type ApiRequestOptions = Omit<RequestInit, 'body' | 'headers'> & {
   body?: unknown
   headers?: HeadersInit
+  responseType?: 'json' | 'text'
 }
 
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { body, headers: extraHeaders, ...rest } = options
+  const {
+    body,
+    headers: extraHeaders,
+    responseType = 'json',
+    ...rest
+  } = options
   const headers = new Headers(extraHeaders)
-  headers.set('Accept', 'application/json')
+  headers.set(
+    'Accept',
+    responseType === 'text' ? 'image/svg+xml' : 'application/json',
+  )
 
   const session = getSession()
   if (session) {
@@ -98,18 +107,27 @@ export async function apiRequest<T>(
     return undefined as T
   }
 
+  if (!response.ok) {
+    let payload: unknown = null
+    try {
+      payload = await response.json()
+    } catch {
+      payload = null
+    }
+    if (response.status === 401) {
+      clearSession()
+    }
+    throw extractError(payload, response.status)
+  }
+
+  if (responseType === 'text') {
+    return (await response.text()) as T
+  }
   let payload: unknown = null
   try {
     payload = await response.json()
   } catch {
     payload = null
-  }
-
-  if (!response.ok) {
-    if (response.status === 401) {
-      clearSession()
-    }
-    throw extractError(payload, response.status)
   }
 
   return payload as T
