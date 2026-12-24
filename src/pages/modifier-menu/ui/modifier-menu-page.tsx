@@ -49,78 +49,6 @@ type OptionDraft = {
   is_available: boolean
 }
 
-const DEMO_MODIFIER_GROUPS: AdminModifierGroup[] = [
-  {
-    id: 'demo-topping',
-    name: 'Topping',
-    min_select: 0,
-    max_select: 3,
-    is_active: true,
-    options: [
-      {
-        id: 'demo-topping-keju',
-        name: 'Ekstra keju',
-        price_delta: 5000,
-        is_available: true,
-      },
-      {
-        id: 'demo-topping-boba',
-        name: 'Boba',
-        price_delta: 3000,
-        is_available: true,
-      },
-      {
-        id: 'demo-topping-susu',
-        name: 'Susu Oat',
-        price_delta: 7000,
-        is_available: false,
-      },
-    ],
-  },
-  {
-    id: 'demo-level-pedas',
-    name: 'Level Pedas',
-    min_select: 1,
-    max_select: 1,
-    is_active: true,
-    options: [
-      {
-        id: 'demo-pedas-biasa',
-        name: 'Pedas Biasa',
-        price_delta: 0,
-        is_available: true,
-      },
-      {
-        id: 'demo-pedas-extra',
-        name: 'Extra Pedas',
-        price_delta: 2000,
-        is_available: true,
-      },
-    ],
-  },
-  {
-    id: 'demo-tipe-susu',
-    name: 'Pilihan Susu',
-    min_select: 0,
-    max_select: 2,
-    is_active: false,
-    options: [
-      {
-        id: 'demo-susu-sapi',
-        name: 'Susu Sapi',
-        price_delta: 0,
-        is_available: true,
-      },
-      {
-        id: 'demo-susu-almond',
-        name: 'Susu Almond',
-        price_delta: 6000,
-        is_available: true,
-      },
-    ],
-  },
-]
-
 function showModifierError(error: unknown, fallback: string) {
   toast.error(error instanceof ApiError ? error.message : fallback)
 }
@@ -540,7 +468,6 @@ export function ModifierMenuPage() {
   const navigate = useNavigate()
   const { setProfile } = useAdminProfile()
   const [groups, setGroups] = useState<AdminModifierGroup[]>([])
-  const [isDemoData, setIsDemoData] = useState(false)
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null)
   const [selectedGroup, setSelectedGroup] = useState<AdminModifierGroup | null>(
     null,
@@ -566,22 +493,15 @@ export function ModifierMenuPage() {
     setHasError(false)
     try {
       const serverGroups = await getAdminModifierGroups()
-      if (serverGroups.length === 0) {
-        setGroups(DEMO_MODIFIER_GROUPS)
-        setIsDemoData(true)
-      } else {
-        setGroups(serverGroups)
-        setIsDemoData(false)
-      }
+      setGroups(serverGroups)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         handleUnauthorized(error.message)
-      } else {
-        showModifierError(error, 'Tidak dapat memuat grup modifier.')
-        setGroups(DEMO_MODIFIER_GROUPS)
-        setIsDemoData(true)
-        setHasError(false)
+        return
       }
+      setGroups([])
+      setHasError(true)
+      showModifierError(error, 'Tidak dapat memuat grup modifier.')
     } finally {
       setIsLoading(false)
     }
@@ -596,16 +516,6 @@ export function ModifierMenuPage() {
       setSelectedGroup(null)
       return
     }
-    if (selectedGroupId.startsWith('demo-')) {
-      setSelectedGroup(
-        groups.find((group) => group.id === selectedGroupId) ??
-          DEMO_MODIFIER_GROUPS.find((group) => group.id === selectedGroupId) ??
-          null,
-      )
-      setIsLoadingDetail(false)
-      return
-    }
-
     let isCurrent = true
     setIsLoadingDetail(true)
     getAdminModifierGroup(selectedGroupId)
@@ -630,25 +540,6 @@ export function ModifierMenuPage() {
   }, [detailVersion, groups, handleUnauthorized, selectedGroupId])
 
   async function handleCreateGroup(payload: CreateAdminModifierGroupPayload) {
-    if (isDemoData) {
-      const nextGroup: AdminModifierGroup = {
-        id: `demo-${Date.now()}`,
-        name: payload.name,
-        min_select: payload.min_select,
-        max_select: payload.max_select,
-        is_active: payload.is_active,
-        options: payload.options.map((option, index) => ({
-          id: `demo-option-${Date.now()}-${index}`,
-          name: option.name,
-          price_delta: option.price_delta,
-          is_available: option.is_available,
-        })),
-      }
-      setGroups((current) => [...current, nextGroup])
-      setPanelMode(null)
-      toast.success('Data dummy grup modifier berhasil ditambahkan.')
-      return
-    }
     try {
       await createAdminModifierGroup(payload)
       setPanelMode(null)
@@ -665,23 +556,6 @@ export function ModifierMenuPage() {
 
   async function handleUpdateGroup(payload: UpdateAdminModifierGroupPayload) {
     if (!selectedGroupId) return
-    if (isDemoData) {
-      setGroups((current) =>
-        current.map((group) =>
-          group.id === selectedGroupId
-            ? {
-                ...group,
-                name: payload.name ?? group.name,
-                max_select: payload.max_select ?? group.max_select,
-              }
-            : group,
-        ),
-      )
-      setPanelMode(null)
-      toast.success('Data dummy grup modifier berhasil diperbarui.')
-      setDetailVersion((version) => version + 1)
-      return
-    }
     try {
       await updateAdminModifierGroup(selectedGroupId, payload)
       setPanelMode(null)
@@ -701,29 +575,6 @@ export function ModifierMenuPage() {
     payload: CreateAdminModifierOptionPayload,
   ): Promise<boolean> {
     if (!selectedGroupId) return false
-    if (isDemoData) {
-      setGroups((current) =>
-        current.map((group) =>
-          group.id === selectedGroupId
-            ? {
-                ...group,
-                options: [
-                  ...group.options,
-                  {
-                    id: `demo-option-${Date.now()}`,
-                    name: payload.name,
-                    price_delta: payload.price_delta,
-                    is_available: payload.is_available,
-                  },
-                ],
-              }
-            : group,
-        ),
-      )
-      toast.success('Pilihan dummy berhasil ditambahkan.')
-      setDetailVersion((version) => version + 1)
-      return true
-    }
     try {
       await createAdminModifierOption(selectedGroupId, payload)
       toast.success('Pilihan modifier berhasil ditambahkan.')
@@ -741,26 +592,6 @@ export function ModifierMenuPage() {
 
   async function handleToggleOption(optionId: string, isAvailable: boolean) {
     setSavingOptionId(optionId)
-    if (isDemoData) {
-      setGroups((current) =>
-        current.map((group) =>
-          group.id === selectedGroupId
-            ? {
-                ...group,
-                options: group.options.map((option) =>
-                  option.id === optionId
-                    ? { ...option, is_available: isAvailable }
-                    : option,
-                ),
-              }
-            : group,
-        ),
-      )
-      toast.success('Ketersediaan pilihan dummy diperbarui.')
-      setSavingOptionId(null)
-      setDetailVersion((version) => version + 1)
-      return
-    }
     try {
       await updateAdminModifierOption(optionId, {
         is_available: isAvailable,
@@ -793,7 +624,6 @@ export function ModifierMenuPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isDemoData ? <Badge variant="secondary">Data dummy</Badge> : null}
           <Button
             type="button"
             onClick={() => setPanelMode('create')}

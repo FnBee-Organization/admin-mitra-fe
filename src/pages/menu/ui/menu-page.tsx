@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { PlusIcon, UploadIcon } from 'lucide-react'
+import { PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { FormEvent } from 'react'
 
 import {
   ApiError,
   createAdminMenu,
+  deleteAdminMenu,
+  deleteAdminMenuImage,
   getAdminMenu,
   getAdminMenuCategories,
   getAdminMenus,
@@ -46,42 +48,6 @@ import {
 } from '@/shared/ui/table'
 
 type PanelMode = 'create' | 'edit' | null
-
-const DEMO_MENUS: AdminMenu[] = [
-  {
-    id: 'demo-menu-nasi-goreng',
-    category_id: 'demo-category-makanan',
-    sku: 'NG-01',
-    name: 'Nasi Goreng Spesial',
-    description: 'Nasi goreng dengan telur, ayam suwir, dan acar.',
-    price: 25000,
-    is_available: true,
-    is_active: true,
-    prep_time_min: 15,
-  },
-  {
-    id: 'demo-menu-es-teh',
-    category_id: 'demo-category-minuman',
-    sku: 'ET-01',
-    name: 'Es Teh Manis',
-    description: 'Teh manis dingin.',
-    price: 8000,
-    is_available: true,
-    is_active: true,
-    prep_time_min: 3,
-  },
-  {
-    id: 'demo-menu-pisang',
-    category_id: 'demo-category-camilan',
-    sku: 'PG-01',
-    name: 'Pisang Goreng',
-    description: 'Pisang goreng gurih dan manis.',
-    price: 12000,
-    is_available: false,
-    is_active: true,
-    prep_time_min: 10,
-  },
-]
 
 function formatPrice(value: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -318,7 +284,11 @@ export function MenuPage() {
   const [selectedMenu, setSelectedMenu] = useState<AdminMenu | null>(null)
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [isDemoData, setIsDemoData] = useState(false)
+  const [isDeletingMenu, setIsDeletingMenu] = useState(false)
+  const [confirmDeleteMenu, setConfirmDeleteMenu] = useState(false)
+  const [isUploadingMenuImage, setIsUploadingMenuImage] = useState(false)
+  const [isDeletingMenuImage, setIsDeletingMenuImage] = useState(false)
+  const [confirmDeleteMenuImage, setConfirmDeleteMenuImage] = useState(false)
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
 
@@ -344,28 +314,17 @@ export function MenuPage() {
       setLastPage(menuList.meta.last_page)
       setCategories(categoryList)
       setModifierGroups(groupList)
-      setIsDemoData(false)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         handleUnauthorized(error.message)
         return
       }
-      setMenus(DEMO_MENUS)
-      setCategories([
-        {
-          id: 'demo-category-makanan',
-          name: 'Makanan',
-          description: null,
-          sort_order: 1,
-          is_active: true,
-          menus_count: 1,
-          created_at: '',
-          updated_at: '',
-        },
-      ])
-      setIsDemoData(true)
       setLastPage(1)
-      toast.error('API menu belum tersedia; menampilkan data dummy.')
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Tidak dapat memuat daftar menu.',
+      )
     } finally {
       setIsLoading(false)
     }
@@ -378,10 +337,6 @@ export function MenuPage() {
   useEffect(() => {
     if (!selectedMenuId) {
       setSelectedMenu(null)
-      return
-    }
-    if (isDemoData && selectedMenuId.startsWith('demo-menu-')) {
-      setSelectedMenu(menus.find((menu) => menu.id === selectedMenuId) ?? null)
       return
     }
     let current = true
@@ -399,25 +354,14 @@ export function MenuPage() {
     return () => {
       current = false
     }
-  }, [handleUnauthorized, isDemoData, menus, selectedMenuId])
+  }, [handleUnauthorized, selectedMenuId])
 
   async function handleSave(
     payload: CreateAdminMenuPayload | UpdateAdminMenuPayload,
   ) {
     try {
       if (panelMode === 'create') {
-        const createPayload = payload as CreateAdminMenuPayload
-        if (isDemoData) {
-          setMenus((current) => [
-            ...current,
-            {
-              id: `demo-menu-${Date.now()}`,
-              ...createPayload,
-            },
-          ])
-        } else {
-          await createAdminMenu(createPayload)
-        }
+        await createAdminMenu(payload as CreateAdminMenuPayload)
         toast.success('Menu berhasil ditambahkan.')
       } else if (selectedMenuId) {
         const updatePayload: UpdateAdminMenuPayload = {
@@ -425,19 +369,11 @@ export function MenuPage() {
           is_available: payload.is_available,
           is_active: payload.is_active,
         }
-        if (isDemoData) {
-          setMenus((current) =>
-            current.map((menu) =>
-              menu.id === selectedMenuId ? { ...menu, ...updatePayload } : menu,
-            ),
-          )
-        } else {
-          await updateAdminMenu(selectedMenuId, updatePayload)
-        }
+        await updateAdminMenu(selectedMenuId, updatePayload)
         toast.success('Menu berhasil diperbarui.')
       }
       setPanelMode(null)
-      if (!isDemoData) await loadMenus()
+      await loadMenus()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         handleUnauthorized(error.message)
@@ -452,30 +388,181 @@ export function MenuPage() {
   }
 
   async function handleUpload(file: File) {
-    if (!selectedMenuId) return
-    if (isDemoData) {
-      toast.success('Unggah foto dipakai saat mode API aktif.')
+    const menuId = selectedMenuId
+    if (!menuId) return
+    setIsUploadingMenuImage(true)
+    let imageUrl: string | null
+    try {
+      const result = await uploadAdminMenuImage(menuId, file)
+      imageUrl = result.image_url
+      if (imageUrl !== null) {
+        setMenus((current) =>
+          current.map((menu) =>
+            menu.id === menuId ? { ...menu, image_url: imageUrl } : menu,
+          ),
+        )
+        setSelectedMenu((current) =>
+          current?.id === menuId
+            ? { ...current, image_url: imageUrl }
+            : current,
+        )
+      }
+      toast.success('Foto menu berhasil diunggah.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat mengunggah foto menu.',
+        )
+      }
+      setIsUploadingMenuImage(false)
       return
     }
+
     try {
-      await uploadAdminMenuImage(selectedMenuId, file)
-      toast.success('Foto menu berhasil diunggah.')
-      await loadMenus()
+      const [updatedMenu] = await Promise.all([
+        getAdminMenu(menuId),
+        loadMenus(),
+      ])
+      if (imageUrl !== null) {
+        setMenus((current) =>
+          current.map((menu) =>
+            menu.id === menuId ? { ...menu, image_url: imageUrl } : menu,
+          ),
+        )
+        setSelectedMenu({ ...updatedMenu, image_url: imageUrl })
+      } else {
+        setSelectedMenu(updatedMenu)
+      }
     } catch (error) {
+      if (imageUrl !== null) {
+        setMenus((current) =>
+          current.map((menu) =>
+            menu.id === menuId ? { ...menu, image_url: imageUrl } : menu,
+          ),
+        )
+        setSelectedMenu((current) =>
+          current?.id === menuId
+            ? { ...current, image_url: imageUrl }
+            : current,
+        )
+      }
       toast.error(
         error instanceof ApiError
-          ? error.message
-          : 'Tidak dapat mengunggah foto menu.',
+          ? `Foto tersimpan, tetapi detail menu gagal dimuat ulang: ${error.message}`
+          : 'Foto tersimpan, tetapi detail menu gagal dimuat ulang.',
       )
+    } finally {
+      setIsUploadingMenuImage(false)
     }
   }
 
-  async function handleAttachModifiers(groupIds: string[]) {
-    if (!selectedMenuId) return
-    if (isDemoData) {
-      toast.success('Pengaturan dummy modifier disimpan.')
+  async function handleDeleteMenuImage() {
+    const menuId = selectedMenuId
+    if (!menuId) return
+    setIsDeletingMenuImage(true)
+    try {
+      await deleteAdminMenuImage(menuId)
+      setConfirmDeleteMenuImage(false)
+      setMenus((current) =>
+        current.map((menu) =>
+          menu.id === menuId ? { ...menu, image_url: null } : menu,
+        ),
+      )
+      setSelectedMenu((current) =>
+        current?.id === menuId ? { ...current, image_url: null } : current,
+      )
+      toast.success('Foto menu berhasil dihapus.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat menghapus foto menu.',
+        )
+      }
+      setConfirmDeleteMenuImage(false)
+      setIsDeletingMenuImage(false)
       return
     }
+
+    try {
+      const [updatedMenu] = await Promise.all([
+        getAdminMenu(menuId),
+        loadMenus(),
+      ])
+      setMenus((current) =>
+        current.map((menu) =>
+          menu.id === menuId ? { ...menu, image_url: null } : menu,
+        ),
+      )
+      setSelectedMenu({ ...updatedMenu, image_url: null })
+    } catch (error) {
+      setMenus((current) =>
+        current.map((menu) =>
+          menu.id === menuId ? { ...menu, image_url: null } : menu,
+        ),
+      )
+      setSelectedMenu((current) =>
+        current?.id === menuId ? { ...current, image_url: null } : current,
+      )
+      toast.error(
+        error instanceof ApiError
+          ? `Foto terhapus, tetapi detail menu gagal dimuat ulang: ${error.message}`
+          : 'Foto terhapus, tetapi detail menu gagal dimuat ulang.',
+      )
+    } finally {
+      setIsDeletingMenuImage(false)
+    }
+  }
+
+  async function handleDeleteMenu() {
+    if (!selectedMenuId || !selectedMenu) return
+    setIsDeletingMenu(true)
+    try {
+      await deleteAdminMenu(selectedMenuId)
+      toast.success('Menu berhasil dihapus.')
+      setConfirmDeleteMenu(false)
+      setConfirmDeleteMenuImage(false)
+      setSelectedMenuId(null)
+      setSelectedMenu(null)
+      setPanelMode(null)
+      if (page > 1 && menus.length === 1) {
+        setPage((current) => current - 1)
+      } else {
+        await loadMenus()
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat menghapus menu.',
+        )
+      }
+      setConfirmDeleteMenu(false)
+    } finally {
+      setIsDeletingMenu(false)
+    }
+  }
+
+  const selectedMenuInList = menus.find((menu) => menu.id === selectedMenuId)
+  const selectedMenuImageUrl =
+    selectedMenuInList?.image_url !== undefined
+      ? selectedMenuInList.image_url
+      : selectedMenu?.image_url
+  const isMenuMutationPending =
+    isDeletingMenu || isUploadingMenuImage || isDeletingMenuImage
+
+  async function handleAttachModifiers(groupIds: string[]) {
+    if (!selectedMenuId) return
     try {
       await updateAdminMenuModifierGroups(selectedMenuId, groupIds)
       toast.success('Grup modifier menu berhasil diperbarui.')
@@ -501,11 +588,14 @@ export function MenuPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isDemoData ? <Badge variant="secondary">Data dummy</Badge> : null}
           <Button
             type="button"
-            onClick={() => setPanelMode('create')}
-            disabled={panelMode === 'create'}
+            onClick={() => {
+              setConfirmDeleteMenu(false)
+              setConfirmDeleteMenuImage(false)
+              setPanelMode('create')
+            }}
+            disabled={panelMode === 'create' || isMenuMutationPending}
           >
             <PlusIcon data-icon="inline-start" />
             Tambah Menu
@@ -563,6 +653,7 @@ export function MenuPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Foto</TableHead>
                     <TableHead>Nama</TableHead>
                     <TableHead>SKU</TableHead>
                     <TableHead>Harga</TableHead>
@@ -576,6 +667,18 @@ export function MenuPage() {
                       key={menu.id}
                       data-selected={menu.id === selectedMenuId}
                     >
+                      <TableCell>
+                        {menu.image_url ? (
+                          <img
+                            src={menu.image_url}
+                            alt={`Foto ${menu.name}`}
+                            loading="lazy"
+                            className="size-12 rounded-md object-cover"
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       <TableCell className="font-medium">{menu.name}</TableCell>
                       <TableCell>{menu.sku}</TableCell>
                       <TableCell>{formatPrice(menu.price)}</TableCell>
@@ -598,7 +701,10 @@ export function MenuPage() {
                         <Button
                           type="button"
                           size="sm"
+                          disabled={isMenuMutationPending}
                           onClick={() => {
+                            setConfirmDeleteMenu(false)
+                            setConfirmDeleteMenuImage(false)
                             setPanelMode(null)
                             setSelectedMenuId(menu.id)
                           }}
@@ -669,6 +775,13 @@ export function MenuPage() {
               </CardHeader>
               {selectedMenu ? (
                 <CardContent className="flex flex-col gap-4">
+                  {selectedMenuImageUrl ? (
+                    <img
+                      src={selectedMenuImageUrl}
+                      alt={`Foto ${selectedMenu.name}`}
+                      className="max-h-64 w-full rounded-md object-cover"
+                    />
+                  ) : null}
                   <p className="text-sm text-muted-foreground">
                     {selectedMenu.description || '-'}
                   </p>
@@ -678,13 +791,56 @@ export function MenuPage() {
                     </span>
                     <span>{selectedMenu.prep_time_min} menit</span>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setPanelMode('edit')}
-                  >
-                    Edit Menu
-                  </Button>
+                  {confirmDeleteMenu ? (
+                    <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                      <p className="text-sm text-muted-foreground">
+                        Hapus menu {selectedMenu.name}? Penghapusan dapat
+                        ditolak server jika menu pernah dipesan.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => void handleDeleteMenu()}
+                          disabled={isMenuMutationPending}
+                        >
+                          <Trash2Icon data-icon="inline-start" />
+                          {isDeletingMenu ? 'Menghapus...' : 'Ya, hapus menu'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setConfirmDeleteMenu(false)}
+                          disabled={isMenuMutationPending}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setPanelMode('edit')}
+                        disabled={isMenuMutationPending}
+                      >
+                        Edit Menu
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => {
+                          setConfirmDeleteMenuImage(false)
+                          setConfirmDeleteMenu(true)
+                        }}
+                        disabled={isMenuMutationPending}
+                      >
+                        <Trash2Icon data-icon="inline-start" />
+                        Hapus Menu
+                      </Button>
+                    </div>
+                  )}
                   <input
                     ref={menuImageInputRef}
                     type="file"
@@ -700,10 +856,54 @@ export function MenuPage() {
                     type="button"
                     variant="outline"
                     onClick={() => menuImageInputRef.current?.click()}
+                    disabled={isMenuMutationPending || confirmDeleteMenu}
                   >
                     <UploadIcon data-icon="inline-start" />
-                    Unggah Foto
+                    {isUploadingMenuImage ? 'Mengunggah...' : 'Unggah Foto'}
                   </Button>
+                  {selectedMenuImageUrl ? (
+                    confirmDeleteMenuImage ? (
+                      <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                        <p className="text-sm text-muted-foreground">
+                          Hapus foto menu ini? Data menu tetap tersimpan.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => void handleDeleteMenuImage()}
+                            disabled={isMenuMutationPending}
+                          >
+                            <Trash2Icon data-icon="inline-start" />
+                            {isDeletingMenuImage
+                              ? 'Menghapus foto...'
+                              : 'Ya, hapus foto'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setConfirmDeleteMenuImage(false)}
+                            disabled={isMenuMutationPending}
+                          >
+                            Batal
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => {
+                          setConfirmDeleteMenu(false)
+                          setConfirmDeleteMenuImage(true)
+                        }}
+                        disabled={isMenuMutationPending || confirmDeleteMenu}
+                      >
+                        <Trash2Icon data-icon="inline-start" />
+                        Hapus Foto
+                      </Button>
+                    )
+                  ) : null}
                 </CardContent>
               ) : null}
             </Card>

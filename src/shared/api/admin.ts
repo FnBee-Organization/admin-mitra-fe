@@ -252,6 +252,49 @@ export type AdminMenuChannelPayload = {
   is_available: boolean
 }
 
+export type AdminTableActiveSession = {
+  id: string
+  guest_count: number
+  opened_at: string
+  status?: string
+}
+
+export type AdminTable = {
+  id: string
+  outlet_id?: string
+  outlet_name?: string
+  outlet?: AdminStaffOutlet | null
+  table_number: string
+  capacity: number
+  is_active: boolean
+  qr_url?: string | null
+  qr_token?: string | null
+  active_session?: AdminTableActiveSession | null
+  created_at?: string
+  updated_at?: string
+}
+
+export type CreateAdminTablePayload = {
+  outlet_id: string
+  table_number: string
+  capacity: number
+  is_active: boolean
+}
+
+export type BulkCreateAdminTablePayload = {
+  outlet_id: string
+  prefix: string
+  from: number
+  to: number
+  capacity: number
+}
+
+export type UpdateAdminTablePayload = {
+  table_number?: string
+  capacity?: number
+  is_active?: boolean
+}
+
 export type AdminStaffRole = {
   code: string
   name: string
@@ -610,6 +653,12 @@ export async function updateAdminMenu(
   return unwrapData(response)
 }
 
+export async function deleteAdminMenu(id: string): Promise<void> {
+  await apiRequest<unknown>(`/api/v1/admin/menus/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
 export async function uploadAdminMenuImage(
   id: string,
   file: File,
@@ -694,6 +743,67 @@ export async function updateAdminMenuModifierGroups(
       method: 'PUT',
       body: { group_ids: groupIds },
     },
+  )
+}
+
+export async function getAdminTables(): Promise<AdminTable[]> {
+  const response = await apiRequest<DataEnvelope<AdminTable[]> | AdminTable[]>(
+    '/api/v1/admin/tables',
+  )
+  return unwrapData(response)
+}
+
+export async function getAdminTable(id: string): Promise<AdminTable> {
+  const response = await apiRequest<DataEnvelope<AdminTable> | AdminTable>(
+    `/api/v1/admin/tables/${encodeURIComponent(id)}`,
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminTable(
+  payload: CreateAdminTablePayload,
+): Promise<AdminTable> {
+  const response = await apiRequest<DataEnvelope<AdminTable> | AdminTable>(
+    '/api/v1/admin/tables',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function bulkCreateAdminTables(
+  payload: BulkCreateAdminTablePayload,
+): Promise<AdminTable[]> {
+  const response = await apiRequest<DataEnvelope<AdminTable[]> | AdminTable[]>(
+    '/api/v1/admin/tables/bulk',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminTable(
+  id: string,
+  payload: UpdateAdminTablePayload,
+): Promise<AdminTable> {
+  const response = await apiRequest<DataEnvelope<AdminTable> | AdminTable>(
+    `/api/v1/admin/tables/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function regenerateAdminTableQr(id: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/tables/${encodeURIComponent(id)}/qr/regenerate`,
+    { method: 'POST' },
   )
 }
 

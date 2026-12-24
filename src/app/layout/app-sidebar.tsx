@@ -8,6 +8,7 @@ import {
   ListIcon,
   ListTreeIcon,
   UtensilsIcon,
+  TablePropertiesIcon,
   SlidersHorizontalIcon,
   ShieldCheckIcon,
   Settings2Icon,
@@ -54,6 +55,11 @@ const navMain = [
     title: 'Modifier Menu',
     url: '/modifier-menu',
     icon: <SlidersHorizontalIcon />,
+  },
+  {
+    title: 'Meja & QR',
+    url: '/tables',
+    icon: <TablePropertiesIcon />,
   },
   {
     title: 'Lifecycle',
