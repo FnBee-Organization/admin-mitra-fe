@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedMenuCategoriesRouteImport } from './routes/_authenticated/menu-categories'
+import { Route as AuthenticatedModifierMenuRouteImport } from './routes/_authenticated/modifier-menu'
 import { Route as AuthenticatedOutletsRouteImport } from './routes/_authenticated/outlets'
 import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/roles'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -36,6 +37,12 @@ const AuthenticatedMenuCategoriesRoute =
   AuthenticatedMenuCategoriesRouteImport.update({
     id: '/menu-categories',
     path: '/menu-categories',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedModifierMenuRoute =
+  AuthenticatedModifierMenuRouteImport.update({
+    id: '/modifier-menu',
+    path: '/modifier-menu',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOutletsRoute = AuthenticatedOutletsRouteImport.update({
@@ -63,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
+  '/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/outlets': typeof AuthenticatedOutletsRoute
   '/roles': typeof AuthenticatedRolesRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -72,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
+  '/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/outlets': typeof AuthenticatedOutletsRoute
   '/roles': typeof AuthenticatedRolesRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -83,6 +92,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/menu-categories': typeof AuthenticatedMenuCategoriesRoute
+  '/_authenticated/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/_authenticated/outlets': typeof AuthenticatedOutletsRoute
   '/_authenticated/roles': typeof AuthenticatedRolesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/menu-categories'
+    | '/modifier-menu'
     | '/outlets'
     | '/roles'
     | '/settings'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/menu-categories'
+    | '/modifier-menu'
     | '/outlets'
     | '/roles'
     | '/settings'
@@ -113,6 +125,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/dashboard'
     | '/_authenticated/menu-categories'
+    | '/_authenticated/modifier-menu'
     | '/_authenticated/outlets'
     | '/_authenticated/roles'
     | '/_authenticated/settings'
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMenuCategoriesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/modifier-menu': {
+      id: '/_authenticated/modifier-menu'
+      path: '/modifier-menu'
+      fullPath: '/modifier-menu'
+      preLoaderRoute: typeof AuthenticatedModifierMenuRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/outlets': {
       id: '/_authenticated/outlets'
       path: '/outlets'
@@ -188,6 +208,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedMenuCategoriesRoute: typeof AuthenticatedMenuCategoriesRoute
+  AuthenticatedModifierMenuRoute: typeof AuthenticatedModifierMenuRoute
   AuthenticatedOutletsRoute: typeof AuthenticatedOutletsRoute
   AuthenticatedRolesRoute: typeof AuthenticatedRolesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -197,6 +218,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedMenuCategoriesRoute: AuthenticatedMenuCategoriesRoute,
+  AuthenticatedModifierMenuRoute: AuthenticatedModifierMenuRoute,
   AuthenticatedOutletsRoute: AuthenticatedOutletsRoute,
   AuthenticatedRolesRoute: AuthenticatedRolesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

@@ -129,6 +129,45 @@ export type UpdateAdminMenuCategoryPayload = {
   sort_order?: number
 }
 
+export type AdminModifierOption = {
+  id: string
+  name: string
+  price_delta: number
+  is_available: boolean
+}
+
+export type AdminModifierGroup = {
+  id: string
+  name: string
+  min_select: number
+  max_select: number
+  is_active: boolean
+  options: AdminModifierOption[]
+}
+
+export type CreateAdminModifierOptionPayload = {
+  name: string
+  price_delta: number
+  is_available: boolean
+}
+
+export type CreateAdminModifierGroupPayload = {
+  name: string
+  min_select: number
+  max_select: number
+  is_active: boolean
+  options: CreateAdminModifierOptionPayload[]
+}
+
+export type UpdateAdminModifierGroupPayload = {
+  name?: string
+  max_select?: number
+}
+
+export type UpdateAdminModifierOptionPayload = {
+  is_available: boolean
+}
+
 export type AdminStaffRole = {
   code: string
   name: string
@@ -378,6 +417,70 @@ export async function updateAdminMenuCategoryOrder(
     method: 'PUT',
     body: { ids },
   })
+}
+
+export async function getAdminModifierGroups(): Promise<AdminModifierGroup[]> {
+  const response = await apiRequest<
+    DataEnvelope<AdminModifierGroup[]> | AdminModifierGroup[]
+  >('/api/v1/admin/modifier-groups')
+  return unwrapData(response)
+}
+
+export async function getAdminModifierGroup(
+  id: string,
+): Promise<AdminModifierGroup> {
+  const response = await apiRequest<
+    DataEnvelope<AdminModifierGroup> | AdminModifierGroup
+  >(`/api/v1/admin/modifier-groups/${encodeURIComponent(id)}`)
+  return unwrapData(response)
+}
+
+export async function createAdminModifierGroup(
+  payload: CreateAdminModifierGroupPayload,
+): Promise<void> {
+  await apiRequest<unknown>('/api/v1/admin/modifier-groups', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function updateAdminModifierGroup(
+  id: string,
+  payload: UpdateAdminModifierGroupPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/modifier-groups/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+}
+
+export async function createAdminModifierOption(
+  groupId: string,
+  payload: CreateAdminModifierOptionPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/modifier-groups/${encodeURIComponent(groupId)}/options`,
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+}
+
+export async function updateAdminModifierOption(
+  optionId: string,
+  payload: UpdateAdminModifierOptionPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/modifier-options/${encodeURIComponent(optionId)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
 }
 
 export function getAdminStaff(page = 1): Promise<AdminStaffList> {
