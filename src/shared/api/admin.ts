@@ -107,6 +107,28 @@ export type UpdateAdminOutletPayload = {
   is_active: boolean
 }
 
+export type AdminMenuCategory = {
+  id: string
+  name: string
+  description: string | null
+  sort_order: number
+  is_active: boolean
+  menus_count: number
+  created_at: string
+  updated_at: string
+}
+
+export type CreateAdminMenuCategoryPayload = {
+  name: string
+  description: string
+  is_active: boolean
+}
+
+export type UpdateAdminMenuCategoryPayload = {
+  name?: string
+  sort_order?: number
+}
+
 export type AdminStaffRole = {
   code: string
   name: string
@@ -318,6 +340,44 @@ export async function updateAdminOutlet(
     },
   )
   return unwrapData(response)
+}
+
+export async function getAdminMenuCategories(): Promise<AdminMenuCategory[]> {
+  const response = await apiRequest<DataEnvelope<AdminMenuCategory[]>>(
+    '/api/v1/admin/menu-categories',
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminMenuCategory(
+  payload: CreateAdminMenuCategoryPayload,
+): Promise<void> {
+  await apiRequest<unknown>('/api/v1/admin/menu-categories', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function updateAdminMenuCategory(
+  id: string,
+  payload: UpdateAdminMenuCategoryPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menu-categories/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+}
+
+export async function updateAdminMenuCategoryOrder(
+  ids: string[],
+): Promise<void> {
+  await apiRequest<unknown>('/api/v1/admin/menu-categories/order', {
+    method: 'PUT',
+    body: { ids },
+  })
 }
 
 export function getAdminStaff(page = 1): Promise<AdminStaffList> {

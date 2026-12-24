@@ -6,6 +6,7 @@ import {
   FolderIcon,
   LayoutDashboardIcon,
   ListIcon,
+  ListTreeIcon,
   ShieldCheckIcon,
   Settings2Icon,
   StoreIcon,
@@ -36,6 +37,11 @@ const navMain = [
     title: 'Outlet',
     url: '/outlets',
     icon: <StoreIcon />,
+  },
+  {
+    title: 'Kategori Menu',
+    url: '/menu-categories',
+    icon: <ListTreeIcon />,
   },
   {
     title: 'Lifecycle',
