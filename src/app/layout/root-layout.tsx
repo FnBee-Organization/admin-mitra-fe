@@ -1,21 +1,32 @@
-import { Outlet } from '@tanstack/react-router'
-
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
+import { Outlet, useRouterState } from '@tanstack/react-router'
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
-import { ThemeProvider } from '@/app/theme'
+import { ThemeProvider, useTheme } from '@/app/theme'
+import { Toaster } from '@/shared/ui/sonner'
 
-import { Navbar } from './navbar'
+import { ThemeToggle } from './theme-toggle'
 
-export function RootLayout() {
+function RootShell() {
+  const { theme } = useTheme()
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const showFloatingToggle = pathname === '/'
+
   return (
-    <ThemeProvider>
-      <div className="flex min-h-svh flex-col">
-        <Navbar />
+    <>
+      <div className="relative flex min-h-svh flex-col">
+        {showFloatingToggle ? (
+          <div className="absolute top-4 right-4 z-10">
+            <ThemeToggle />
+          </div>
+        ) : null}
         <main className="flex flex-1 flex-col">
           <Outlet />
         </main>
       </div>
+      <Toaster theme={theme} />
       <TanStackDevtools
         config={{
           position: 'bottom-right',
@@ -27,6 +38,14 @@ export function RootLayout() {
           },
         ]}
       />
+    </>
+  )
+}
+
+export function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootShell />
     </ThemeProvider>
   )
 }

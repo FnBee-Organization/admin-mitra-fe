@@ -1,0 +1,127 @@
+import type * as React from 'react'
+import { Link } from '@tanstack/react-router'
+import {
+  ChartBarIcon,
+  CommandIcon,
+  FolderIcon,
+  LayoutDashboardIcon,
+  ListIcon,
+  ShieldCheckIcon,
+  Settings2Icon,
+  StoreIcon,
+  UsersIcon,
+} from 'lucide-react'
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@/shared/ui/sidebar'
+
+import { NavMain } from './nav-main'
+import { NavSecondary } from './nav-secondary'
+import { NavUser } from './nav-user'
+
+const navMain = [
+  {
+    title: 'Dashboard',
+    url: '/dashboard',
+    icon: <LayoutDashboardIcon />,
+  },
+  {
+    title: 'Outlet',
+    url: '/outlets',
+    icon: <StoreIcon />,
+  },
+  {
+    title: 'Lifecycle',
+    url: '#',
+    icon: <ListIcon />,
+  },
+  {
+    title: 'Analytics',
+    url: '#',
+    icon: <ChartBarIcon />,
+  },
+  {
+    title: 'Projects',
+    url: '#',
+    icon: <FolderIcon />,
+  },
+  {
+    title: 'Staf',
+    url: '/staff',
+    icon: <UsersIcon />,
+  },
+  {
+    title: 'Role & Permission',
+    url: '/roles',
+    icon: <ShieldCheckIcon />,
+  },
+]
+
+const navSecondary = [
+  {
+    title: 'Pengaturan',
+    url: '/settings',
+    icon: <Settings2Icon />,
+  },
+]
+
+const defaultUser = {
+  name: 'Admin Mitra',
+  email: 'admin@fnbee.local',
+  avatar: '',
+}
+
+export function AppSidebar({
+  user,
+  brandName,
+  logoUrl,
+  onLogout,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & {
+  user?: { name: string; email: string; avatar: string }
+  brandName?: string
+  logoUrl?: string | null
+  onLogout?: () => void
+}) {
+  return (
+    <Sidebar collapsible="offcanvas" {...props}>
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="data-[slot=sidebar-menu-button]:p-1.5!"
+              render={<Link to="/dashboard" />}
+            >
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={brandName || 'Admin Mitra'}
+                  className="size-6 shrink-0 rounded object-cover"
+                />
+              ) : (
+                <CommandIcon className="size-5!" />
+              )}
+              <span className="truncate text-base font-semibold">
+                {brandName || 'Admin Mitra'}
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        <NavMain items={navMain} />
+        <NavSecondary items={navSecondary} className="mt-auto" />
+      </SidebarContent>
+      <SidebarFooter>
+        <NavUser user={user ?? defaultUser} onLogout={onLogout} />
+      </SidebarFooter>
+    </Sidebar>
+  )
+}

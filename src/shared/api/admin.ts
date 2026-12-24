@@ -1,0 +1,420 @@
+import { apiRequest } from './client'
+
+export type AdminInfo = {
+  module: string
+  name: string
+  description: string
+}
+
+export type AdminSubscription = {
+  plan_code: string
+  plan_name: string
+  status: string
+  expires_at: string | null
+}
+
+export type AdminLimits = {
+  max_outlets: number
+  max_users: number
+}
+
+export type AdminProfile = {
+  code: string
+  domain: string
+  business_name: string
+  owner_name: string
+  email: string | null
+  phone: string | null
+  address: string | null
+  city: string | null
+  province: string | null
+  postal_code: string | null
+  logo_url: string | null
+  timezone: string
+  currency: string
+  subscription: AdminSubscription | null
+  limits: AdminLimits
+  features: string[]
+}
+
+export type UpdateAdminProfilePayload = {
+  business_name: string
+  owner_name: string
+  phone: string
+  address: string
+  city: string
+  province: string
+  postal_code: string
+}
+
+export type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+
+export type OpeningHourRange = {
+  open: string
+  close: string
+}
+
+export type OpeningHours = Record<DayKey, OpeningHourRange | null>
+
+export type AdminSettings = {
+  tax_percent: number
+  tax_included: boolean
+  service_charge_percent: number
+  payment_methods: string[]
+  platform_channels?: string[]
+  receipt_header: string | null
+  receipt_footer: string | null
+  opening_hours: OpeningHours
+}
+
+export type UpdateAdminSettingsPayload = {
+  tax_percent: number
+  tax_included: boolean
+  service_charge_percent: number
+  payment_methods: string[]
+  platform_channels: string[]
+  receipt_header: string
+  receipt_footer: string
+  opening_hours: OpeningHours
+}
+
+export type AdminOutlet = {
+  id: string
+  code: string
+  name: string
+  address: string | null
+  phone: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type AdminOutletMeta = {
+  active_count: number
+  active_limit: number
+}
+
+export type CreateAdminOutletPayload = {
+  code: string
+  name: string
+  address: string
+  phone: string
+  is_active: boolean
+}
+
+export type UpdateAdminOutletPayload = {
+  name: string
+  is_active: boolean
+}
+
+export type AdminStaffRole = {
+  code: string
+  name: string
+}
+
+export type AdminStaffOutlet = {
+  id: string
+  code: string
+  name: string
+}
+
+export type AdminStaff = {
+  id: string
+  username: string
+  email: string
+  full_name: string
+  phone: string | null
+  is_active: boolean
+  outlet: AdminStaffOutlet | null
+  roles: AdminStaffRole[]
+  last_login_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AdminStaffPaginationMeta = {
+  current_page: number
+  from: number | null
+  last_page: number
+  per_page: number
+  to: number | null
+  total: number
+  active_count: number
+  active_limit: number
+}
+
+export type AdminStaffList = {
+  data: AdminStaff[]
+  links: {
+    first: string | null
+    last: string | null
+    prev: string | null
+    next: string | null
+  }
+  meta: AdminStaffPaginationMeta
+}
+
+export type CreateAdminStaffPayload = {
+  username: string
+  email: string
+  full_name: string
+  phone: string
+  password: string
+  outlet_id: string | null
+  roles: string[]
+  is_active: boolean
+}
+
+export type UpdateAdminStaffPayload = {
+  full_name: string
+  roles: string[]
+  is_active: boolean
+}
+
+export type AdminPermission = {
+  code: string
+  name: string
+  module: string
+  grantable: boolean
+}
+
+export type AdminRole = {
+  id: string
+  code: string
+  name: string
+  description: string
+  is_system: boolean
+  permissions: string[]
+  users_count: number
+  created_at: string
+}
+
+export type CreateAdminRolePayload = {
+  name: string
+  description: string
+  permissions: string[]
+}
+
+export type UpdateAdminRolePayload = {
+  permissions: string[]
+}
+
+type DataEnvelope<T> = {
+  data: T
+}
+
+function unwrapData<T>(response: DataEnvelope<T> | T): T {
+  if (response !== null && typeof response === 'object' && 'data' in response) {
+    return response.data
+  }
+  return response
+}
+
+export function getAdminInfo(): Promise<AdminInfo> {
+  return apiRequest<AdminInfo>('/api/v1/admin')
+}
+
+export async function getAdminProfile(): Promise<AdminProfile> {
+  const response = await apiRequest<DataEnvelope<AdminProfile>>(
+    '/api/v1/admin/profile',
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminProfile(
+  payload: UpdateAdminProfilePayload,
+): Promise<AdminProfile> {
+  const response = await apiRequest<DataEnvelope<AdminProfile> | AdminProfile>(
+    '/api/v1/admin/profile',
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function uploadAdminLogo(
+  file: File,
+): Promise<{ logo_url: string | null }> {
+  const formData = new FormData()
+  formData.append('logo', file)
+
+  const response = await apiRequest<
+    DataEnvelope<{ logo_url?: string | null }> | { logo_url?: string | null }
+  >('/api/v1/admin/profile/logo', {
+    method: 'POST',
+    body: formData,
+  })
+
+  const unwrapped = unwrapData(response)
+  return {
+    logo_url:
+      typeof unwrapped.logo_url === 'string' ? unwrapped.logo_url : null,
+  }
+}
+
+export async function deleteAdminLogo(): Promise<void> {
+  await apiRequest<unknown>('/api/v1/admin/profile/logo', {
+    method: 'DELETE',
+  })
+}
+
+export async function getAdminSettings(): Promise<AdminSettings> {
+  const response = await apiRequest<DataEnvelope<AdminSettings>>(
+    '/api/v1/admin/settings',
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminSettings(
+  payload: UpdateAdminSettingsPayload,
+): Promise<AdminSettings> {
+  const response = await apiRequest<
+    DataEnvelope<AdminSettings> | AdminSettings
+  >('/api/v1/admin/settings', {
+    method: 'PATCH',
+    body: payload,
+  })
+  return unwrapData(response)
+}
+
+export async function getAdminOutlets(): Promise<{
+  data: AdminOutlet[]
+  meta: AdminOutletMeta
+}> {
+  return apiRequest('/api/v1/admin/outlets')
+}
+
+export async function getAdminOutlet(id: string): Promise<AdminOutlet> {
+  const response = await apiRequest<DataEnvelope<AdminOutlet> | AdminOutlet>(
+    `/api/v1/admin/outlets/${encodeURIComponent(id)}`,
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminOutlet(
+  payload: CreateAdminOutletPayload,
+): Promise<AdminOutlet> {
+  const response = await apiRequest<DataEnvelope<AdminOutlet> | AdminOutlet>(
+    '/api/v1/admin/outlets',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminOutlet(
+  id: string,
+  payload: UpdateAdminOutletPayload,
+): Promise<AdminOutlet> {
+  const response = await apiRequest<DataEnvelope<AdminOutlet> | AdminOutlet>(
+    `/api/v1/admin/outlets/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export function getAdminStaff(page = 1): Promise<AdminStaffList> {
+  return apiRequest(`/api/v1/admin/staff?page=${page}`)
+}
+
+export async function getAdminStaffMember(id: string): Promise<AdminStaff> {
+  const response = await apiRequest<DataEnvelope<AdminStaff> | AdminStaff>(
+    `/api/v1/admin/staff/${encodeURIComponent(id)}`,
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminStaff(
+  payload: CreateAdminStaffPayload,
+): Promise<AdminStaff> {
+  const response = await apiRequest<DataEnvelope<AdminStaff> | AdminStaff>(
+    '/api/v1/admin/staff',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminStaff(
+  id: string,
+  payload: UpdateAdminStaffPayload,
+): Promise<AdminStaff> {
+  const response = await apiRequest<DataEnvelope<AdminStaff> | AdminStaff>(
+    `/api/v1/admin/staff/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminStaffPassword(
+  id: string,
+  password: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/staff/${encodeURIComponent(id)}/password`,
+    {
+      method: 'PUT',
+      body: { password },
+    },
+  )
+}
+
+export async function getAdminPermissions(): Promise<AdminPermission[]> {
+  const response = await apiRequest<
+    DataEnvelope<AdminPermission[]> | AdminPermission[]
+  >('/api/v1/admin/permissions')
+  return unwrapData(response)
+}
+
+export async function getAdminRoles(): Promise<AdminRole[]> {
+  const response = await apiRequest<DataEnvelope<AdminRole[]> | AdminRole[]>(
+    '/api/v1/admin/roles',
+  )
+  return unwrapData(response)
+}
+
+export async function getAdminRole(id: string): Promise<AdminRole> {
+  const response = await apiRequest<DataEnvelope<AdminRole> | AdminRole>(
+    `/api/v1/admin/roles/${encodeURIComponent(id)}`,
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminRole(
+  payload: CreateAdminRolePayload,
+): Promise<AdminRole> {
+  const response = await apiRequest<DataEnvelope<AdminRole> | AdminRole>(
+    '/api/v1/admin/roles',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminRole(
+  id: string,
+  payload: UpdateAdminRolePayload,
+): Promise<AdminRole> {
+  const response = await apiRequest<DataEnvelope<AdminRole> | AdminRole>(
+    `/api/v1/admin/roles/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
