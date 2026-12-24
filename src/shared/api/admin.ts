@@ -274,6 +274,29 @@ export type AdminTable = {
   updated_at?: string
 }
 
+export type AdminTableSession = {
+  id: string
+  table_id?: string
+  table_number?: string
+  table?: {
+    id?: string
+    table_number?: string
+    outlet_name?: string
+    outlet?: {
+      name?: string
+    } | null
+  } | null
+  outlet_name?: string
+  outlet?: {
+    name?: string
+  } | null
+  guest_count?: number
+  opened_at?: string | null
+  closed_at?: string | null
+  status?: string | null
+  unpaid_total?: number
+}
+
 export type CreateAdminTablePayload = {
   outlet_id: string
   table_number: string
@@ -804,6 +827,23 @@ export async function regenerateAdminTableQr(id: string): Promise<void> {
   await apiRequest<unknown>(
     `/api/v1/admin/tables/${encodeURIComponent(id)}/qr/regenerate`,
     { method: 'POST' },
+  )
+}
+
+export async function getAdminTableSessions(): Promise<AdminTableSession[]> {
+  const response = await apiRequest<
+    DataEnvelope<AdminTableSession[]> | AdminTableSession[]
+  >('/api/v1/admin/table-sessions')
+  return unwrapData(response)
+}
+
+export async function closeAdminTableSession(id: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/table-sessions/${encodeURIComponent(id)}/close`,
+    {
+      method: 'POST',
+      body: { force: false },
+    },
   )
 }
 

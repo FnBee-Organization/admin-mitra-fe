@@ -1,11 +1,9 @@
 import type * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import {
-  ChartBarIcon,
   CommandIcon,
-  FolderIcon,
+  Clock3Icon,
   LayoutDashboardIcon,
-  ListIcon,
   ListTreeIcon,
   UtensilsIcon,
   TablePropertiesIcon,
@@ -62,19 +60,9 @@ const navMain = [
     icon: <TablePropertiesIcon />,
   },
   {
-    title: 'Lifecycle',
-    url: '#',
-    icon: <ListIcon />,
-  },
-  {
-    title: 'Analytics',
-    url: '#',
-    icon: <ChartBarIcon />,
-  },
-  {
-    title: 'Projects',
-    url: '#',
-    icon: <FolderIcon />,
+    title: 'Sesi Meja',
+    url: '/table-sessions',
+    icon: <Clock3Icon />,
   },
   {
     title: 'Staf',
