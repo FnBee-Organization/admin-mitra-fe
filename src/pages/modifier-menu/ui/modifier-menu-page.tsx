@@ -192,23 +192,26 @@ function OptionDrafts({
               required
             />
           </Field>
-          <Field className="sm:justify-center">
-            <FieldLabel htmlFor={`new-modifier-available-${index}`}>
-              Tersedia
+          <Field orientation="horizontal" className="sm:justify-center">
+            <FieldLabel
+              htmlFor={`new-modifier-available-${index}`}
+              className="font-normal"
+            >
+              <Checkbox
+                id={`new-modifier-available-${index}`}
+                checked={option.is_available}
+                onCheckedChange={(checked) =>
+                  onChange(
+                    options.map((item, itemIndex) =>
+                      itemIndex === index
+                        ? { ...item, is_available: checked === true }
+                        : item,
+                    ),
+                  )
+                }
+              />
+              <span>Tersedia</span>
             </FieldLabel>
-            <Checkbox
-              id={`new-modifier-available-${index}`}
-              checked={option.is_available}
-              onCheckedChange={(checked) =>
-                onChange(
-                  options.map((item, itemIndex) =>
-                    itemIndex === index
-                      ? { ...item, is_available: checked === true }
-                      : item,
-                  ),
-                )
-              }
-            />
           </Field>
           <div className="flex items-end">
             <Button
@@ -379,15 +382,20 @@ function ModifierGroupForm({
                     />
                   </Field>
                 </div>
-                <Field>
-                  <FieldLabel htmlFor="modifier-group-active">
-                    Grup aktif
+                <Field orientation="horizontal">
+                  <FieldLabel
+                    htmlFor="modifier-group-active"
+                    className="font-normal"
+                  >
+                    <Checkbox
+                      id="modifier-group-active"
+                      checked={isActive}
+                      onCheckedChange={(checked) =>
+                        setIsActive(checked === true)
+                      }
+                    />
+                    <span>Grup aktif</span>
                   </FieldLabel>
-                  <Checkbox
-                    id="modifier-group-active"
-                    checked={isActive}
-                    onCheckedChange={(checked) => setIsActive(checked === true)}
-                  />
                 </Field>
                 <div className="flex flex-col gap-3">
                   <h3 className="text-sm font-medium">Pilihan grup</h3>
@@ -502,15 +510,20 @@ function AddModifierOptionForm({
                 required
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="modifier-option-available">
-                Pilihan tersedia
+            <Field orientation="horizontal">
+              <FieldLabel
+                htmlFor="modifier-option-available"
+                className="font-normal"
+              >
+                <Checkbox
+                  id="modifier-option-available"
+                  checked={isAvailable}
+                  onCheckedChange={(checked) =>
+                    setIsAvailable(checked === true)
+                  }
+                />
+                <span>Pilihan tersedia</span>
               </FieldLabel>
-              <Checkbox
-                id="modifier-option-available"
-                checked={isAvailable}
-                onCheckedChange={(checked) => setIsAvailable(checked === true)}
-              />
             </Field>
           </FieldGroup>
           <Button type="submit" className="mt-5" disabled={isSaving}>
@@ -1008,23 +1021,25 @@ export function ModifierMenuPage() {
                                 {option.price_delta}
                               </p>
                             </div>
-                            <Field className="w-auto flex-row items-center">
-                              <Checkbox
-                                id={`modifier-option-${option.id}`}
-                                checked={option.is_available}
-                                disabled={savingOptionId === option.id}
-                                onCheckedChange={(checked) =>
-                                  void handleToggleOption(
-                                    option.id,
-                                    checked === true,
-                                  )
-                                }
-                              />
+                            <Field orientation="horizontal" className="w-auto">
                               <FieldLabel
                                 htmlFor={`modifier-option-${option.id}`}
                                 className="font-normal"
                               >
-                                {option.is_available ? 'Tersedia' : 'Habis'}
+                                <Checkbox
+                                  id={`modifier-option-${option.id}`}
+                                  checked={option.is_available}
+                                  disabled={savingOptionId === option.id}
+                                  onCheckedChange={(checked) =>
+                                    void handleToggleOption(
+                                      option.id,
+                                      checked === true,
+                                    )
+                                  }
+                                />
+                                <span>
+                                  {option.is_available ? 'Tersedia' : 'Habis'}
+                                </span>
                               </FieldLabel>
                             </Field>
                           </div>

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedMenuRouteImport } from './routes/_authenticated/menu'
 import { Route as AuthenticatedMenuCategoriesRouteImport } from './routes/_authenticated/menu-categories'
 import { Route as AuthenticatedModifierMenuRouteImport } from './routes/_authenticated/modifier-menu'
 import { Route as AuthenticatedOutletsRouteImport } from './routes/_authenticated/outlets'
@@ -31,6 +32,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMenuRoute = AuthenticatedMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedMenuCategoriesRoute =
@@ -69,6 +75,7 @@ const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/menu': typeof AuthenticatedMenuRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
   '/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/outlets': typeof AuthenticatedOutletsRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/menu': typeof AuthenticatedMenuRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
   '/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/outlets': typeof AuthenticatedOutletsRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/menu': typeof AuthenticatedMenuRoute
   '/_authenticated/menu-categories': typeof AuthenticatedMenuCategoriesRoute
   '/_authenticated/modifier-menu': typeof AuthenticatedModifierMenuRoute
   '/_authenticated/outlets': typeof AuthenticatedOutletsRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/menu'
     | '/menu-categories'
     | '/modifier-menu'
     | '/outlets'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dashboard'
+    | '/menu'
     | '/menu-categories'
     | '/modifier-menu'
     | '/outlets'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/_authenticated/dashboard'
+    | '/_authenticated/menu'
     | '/_authenticated/menu-categories'
     | '/_authenticated/modifier-menu'
     | '/_authenticated/outlets'
@@ -158,6 +170,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/menu': {
+      id: '/_authenticated/menu'
+      path: '/menu'
+      fullPath: '/menu'
+      preLoaderRoute: typeof AuthenticatedMenuRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/menu-categories': {
@@ -207,6 +226,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedMenuRoute: typeof AuthenticatedMenuRoute
   AuthenticatedMenuCategoriesRoute: typeof AuthenticatedMenuCategoriesRoute
   AuthenticatedModifierMenuRoute: typeof AuthenticatedModifierMenuRoute
   AuthenticatedOutletsRoute: typeof AuthenticatedOutletsRoute
@@ -217,6 +237,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedMenuRoute: AuthenticatedMenuRoute,
   AuthenticatedMenuCategoriesRoute: AuthenticatedMenuCategoriesRoute,
   AuthenticatedModifierMenuRoute: AuthenticatedModifierMenuRoute,
   AuthenticatedOutletsRoute: AuthenticatedOutletsRoute,

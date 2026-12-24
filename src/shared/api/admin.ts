@@ -168,6 +168,90 @@ export type UpdateAdminModifierOptionPayload = {
   is_available: boolean
 }
 
+export type AdminMenu = {
+  id: string
+  category_id: string
+  sku: string
+  name: string
+  description: string | null
+  price: number
+  is_available: boolean
+  is_active: boolean
+  prep_time_min: number
+  image_url?: string | null
+  category?: AdminMenuCategory | null
+  modifier_groups?: AdminModifierGroup[]
+  outlet_overrides?: AdminMenuOutletOverride[]
+  channel_prices?: AdminMenuChannelPrice[]
+  created_at?: string
+  updated_at?: string
+}
+
+export type AdminMenuOutletOverride = {
+  outlet_id: string
+  outlet_name?: string
+  price_override: number | null
+  is_available: boolean
+}
+
+export type AdminMenuChannelPrice = {
+  channel: 'GOFOOD' | 'GRABFOOD' | 'SHOPEEFOOD'
+  price: number
+  is_available: boolean
+}
+
+export type AdminMenuPaginationMeta = {
+  current_page: number
+  from: number | null
+  last_page: number
+  per_page: number
+  to: number | null
+  total: number
+}
+
+export type AdminMenuList = {
+  data: AdminMenu[]
+  links?: {
+    first: string | null
+    last: string | null
+    prev: string | null
+    next: string | null
+  }
+  meta: AdminMenuPaginationMeta
+}
+
+export type CreateAdminMenuPayload = {
+  category_id: string
+  sku: string
+  name: string
+  description: string
+  price: number
+  is_available: boolean
+  is_active: boolean
+  prep_time_min: number
+}
+
+export type UpdateAdminMenuPayload = {
+  category_id?: string
+  sku?: string
+  name?: string
+  description?: string
+  price?: number
+  is_available?: boolean
+  is_active?: boolean
+  prep_time_min?: number
+}
+
+export type AdminMenuOutletPayload = {
+  price_override: number | null
+  is_available: boolean
+}
+
+export type AdminMenuChannelPayload = {
+  price: number
+  is_available: boolean
+}
+
 export type AdminStaffRole = {
   code: string
   name: string
@@ -479,6 +563,136 @@ export async function updateAdminModifierOption(
     {
       method: 'PATCH',
       body: payload,
+    },
+  )
+}
+
+export async function getAdminMenus(
+  page = 1,
+  categoryId?: string,
+): Promise<AdminMenuList> {
+  const params = new URLSearchParams({ page: String(page) })
+  if (categoryId) params.set('category_id', categoryId)
+  return apiRequest(`/api/v1/admin/menus?${params.toString()}`)
+}
+
+export async function getAdminMenu(id: string): Promise<AdminMenu> {
+  const response = await apiRequest<DataEnvelope<AdminMenu> | AdminMenu>(
+    `/api/v1/admin/menus/${encodeURIComponent(id)}`,
+  )
+  return unwrapData(response)
+}
+
+export async function createAdminMenu(
+  payload: CreateAdminMenuPayload,
+): Promise<AdminMenu> {
+  const response = await apiRequest<DataEnvelope<AdminMenu> | AdminMenu>(
+    '/api/v1/admin/menus',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function updateAdminMenu(
+  id: string,
+  payload: UpdateAdminMenuPayload,
+): Promise<AdminMenu> {
+  const response = await apiRequest<DataEnvelope<AdminMenu> | AdminMenu>(
+    `/api/v1/admin/menus/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return unwrapData(response)
+}
+
+export async function uploadAdminMenuImage(
+  id: string,
+  file: File,
+): Promise<{ image_url: string | null }> {
+  const formData = new FormData()
+  formData.append('image', file)
+  const response = await apiRequest<
+    DataEnvelope<{ image_url?: string | null }> | { image_url?: string | null }
+  >(`/api/v1/admin/menus/${encodeURIComponent(id)}/image`, {
+    method: 'POST',
+    body: formData,
+  })
+  const unwrapped = unwrapData(response)
+  return {
+    image_url:
+      typeof unwrapped.image_url === 'string' ? unwrapped.image_url : null,
+  }
+}
+
+export async function deleteAdminMenuImage(id: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(id)}/image`,
+    { method: 'DELETE' },
+  )
+}
+
+export async function updateAdminMenuOutlet(
+  menuId: string,
+  outletId: string,
+  payload: AdminMenuOutletPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(menuId)}/outlets/${encodeURIComponent(outletId)}`,
+    {
+      method: 'PUT',
+      body: payload,
+    },
+  )
+}
+
+export async function resetAdminMenuOutlet(
+  menuId: string,
+  outletId: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(menuId)}/outlets/${encodeURIComponent(outletId)}`,
+    { method: 'DELETE' },
+  )
+}
+
+export async function updateAdminMenuChannelPrice(
+  menuId: string,
+  channel: 'GOFOOD' | 'GRABFOOD' | 'SHOPEEFOOD',
+  payload: AdminMenuChannelPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(menuId)}/channel-prices/${channel}`,
+    {
+      method: 'PUT',
+      body: payload,
+    },
+  )
+}
+
+export async function resetAdminMenuChannelPrice(
+  menuId: string,
+  channel: 'GOFOOD' | 'GRABFOOD' | 'SHOPEEFOOD',
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(menuId)}/channel-prices/${channel}`,
+    { method: 'DELETE' },
+  )
+}
+
+export async function updateAdminMenuModifierGroups(
+  menuId: string,
+  groupIds: string[],
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/menus/${encodeURIComponent(menuId)}/modifier-groups`,
+    {
+      method: 'PUT',
+      body: { group_ids: groupIds },
     },
   )
 }

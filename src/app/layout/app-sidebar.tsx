@@ -7,6 +7,7 @@ import {
   LayoutDashboardIcon,
   ListIcon,
   ListTreeIcon,
+  UtensilsIcon,
   SlidersHorizontalIcon,
   ShieldCheckIcon,
   Settings2Icon,
@@ -43,6 +44,11 @@ const navMain = [
     title: 'Kategori Menu',
     url: '/menu-categories',
     icon: <ListTreeIcon />,
+  },
+  {
+    title: 'Menu',
+    url: '/menu',
+    icon: <UtensilsIcon />,
   },
   {
     title: 'Modifier Menu',
