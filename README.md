@@ -1,4 +1,4 @@
-# stater-kit
+# Admin FnBee
 
 Starter kit React 19 + Vite 8 + TypeScript, TanStack Router (file-based routing), Tailwind CSS 4, komponen shadcn/ui berbasis Base UI, serta TanStack Form + Zod. Struktur kode mengikuti Feature-Sliced Design (FSD) v2.1 dengan tiga layer: `app/`, `pages/`, dan `shared/`.
 

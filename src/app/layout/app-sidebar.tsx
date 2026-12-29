@@ -1,7 +1,6 @@
 import type * as React from 'react'
 import { Link } from '@tanstack/react-router'
 import {
-  CommandIcon,
   Clock3Icon,
   LayoutDashboardIcon,
   ListTreeIcon,
@@ -16,6 +15,7 @@ import {
   UsersIcon,
 } from 'lucide-react'
 
+import { FnBeeLogo } from '@/shared/ui/fnbee-logo'
 import {
   Sidebar,
   SidebarContent,
@@ -117,7 +117,7 @@ const navSecondary = [
 ]
 
 const defaultUser = {
-  name: 'Admin Mitra',
+  name: 'Admin FnBee',
   email: 'admin@fnbee.local',
   avatar: '',
 }
@@ -146,14 +146,14 @@ export function AppSidebar({
               {logoUrl ? (
                 <img
                   src={logoUrl}
-                  alt={brandName || 'Admin Mitra'}
+                  alt={brandName || 'Admin FnBee'}
                   className="size-6 shrink-0 rounded object-cover"
                 />
               ) : (
-                <CommandIcon className="size-5!" />
+                <FnBeeLogo className="size-6!" />
               )}
               <span className="truncate text-base font-semibold">
-                {brandName || 'Admin Mitra'}
+                {brandName || 'Admin FnBee'}
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>

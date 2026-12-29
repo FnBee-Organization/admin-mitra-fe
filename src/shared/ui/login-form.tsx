@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { Field, FieldGroup } from '@/shared/ui/field'
+import { FnBeeLogo } from '@/shared/ui/fnbee-logo'
 import { useAppForm } from '@/shared/ui/form'
 
 const usernameValidator = z.string().trim().min(1, 'Username wajib diisi')
@@ -48,7 +49,8 @@ export function LoginForm({ className, onSubmit, ...props }: LoginFormProps) {
           >
             <FieldGroup>
               <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-2xl font-bold">Admin Mitra</h1>
+                <FnBeeLogo className="size-11" />
+                <h1 className="text-2xl font-bold">Admin FnBee</h1>
                 <p className="text-balance text-muted-foreground">
                   Masuk menggunakan username dan password Anda
                 </p>
