@@ -6,6 +6,7 @@ import {
   LayoutDashboardIcon,
   ListTreeIcon,
   LifeBuoyIcon,
+  MessagesSquareIcon,
   UtensilsIcon,
   TablePropertiesIcon,
   SlidersHorizontalIcon,
@@ -69,6 +70,11 @@ const navMain = [
     title: 'Tiket Bantuan',
     url: '/support-tickets',
     icon: <LifeBuoyIcon />,
+  },
+  {
+    title: 'Tiket Pelanggan',
+    url: '/customer-support-tickets',
+    icon: <MessagesSquareIcon />,
   },
   {
     title: 'Staf',

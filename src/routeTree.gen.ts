@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthenticatedCustomerSupportTicketsRouteImport } from './routes/_authenticated/customer-support-tickets'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedMenuRouteImport } from './routes/_authenticated/menu'
 import { Route as AuthenticatedMenuCategoriesRouteImport } from './routes/_authenticated/menu-categories'
@@ -32,6 +33,12 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCustomerSupportTicketsRoute =
+  AuthenticatedCustomerSupportTicketsRouteImport.update({
+    id: '/customer-support-tickets',
+    path: '/customer-support-tickets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -94,6 +101,7 @@ const AuthenticatedTablesRoute = AuthenticatedTablesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/customer-support-tickets': typeof AuthenticatedCustomerSupportTicketsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/menu': typeof AuthenticatedMenuRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
@@ -108,6 +116,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/customer-support-tickets': typeof AuthenticatedCustomerSupportTicketsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/menu': typeof AuthenticatedMenuRoute
   '/menu-categories': typeof AuthenticatedMenuCategoriesRoute
@@ -124,6 +133,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_authenticated/customer-support-tickets': typeof AuthenticatedCustomerSupportTicketsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/menu': typeof AuthenticatedMenuRoute
   '/_authenticated/menu-categories': typeof AuthenticatedMenuCategoriesRoute
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/customer-support-tickets'
     | '/dashboard'
     | '/menu'
     | '/menu-categories'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/customer-support-tickets'
     | '/dashboard'
     | '/menu'
     | '/menu-categories'
@@ -169,6 +181,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_authenticated/customer-support-tickets'
     | '/_authenticated/dashboard'
     | '/_authenticated/menu'
     | '/_authenticated/menu-categories'
@@ -202,6 +215,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/customer-support-tickets': {
+      id: '/_authenticated/customer-support-tickets'
+      path: '/customer-support-tickets'
+      fullPath: '/customer-support-tickets'
+      preLoaderRoute: typeof AuthenticatedCustomerSupportTicketsRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
@@ -284,6 +304,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedCustomerSupportTicketsRoute: typeof AuthenticatedCustomerSupportTicketsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedMenuRoute: typeof AuthenticatedMenuRoute
   AuthenticatedMenuCategoriesRoute: typeof AuthenticatedMenuCategoriesRoute
@@ -298,6 +319,8 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedCustomerSupportTicketsRoute:
+    AuthenticatedCustomerSupportTicketsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedMenuRoute: AuthenticatedMenuRoute,
   AuthenticatedMenuCategoriesRoute: AuthenticatedMenuCategoriesRoute,

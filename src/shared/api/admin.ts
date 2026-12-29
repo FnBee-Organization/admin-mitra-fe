@@ -336,6 +336,113 @@ export type CreateAdminSupportTicketPayload = {
   body: string
 }
 
+const ADMIN_CUSTOMER_SUPPORT_TICKET_STATUSES = [
+  'OPEN',
+  'IN_PROGRESS',
+  'WAITING_CUSTOMER',
+  'RESOLVED',
+  'CLOSED',
+] as const
+
+const ADMIN_CUSTOMER_SUPPORT_TICKET_PRIORITIES = [
+  'LOW',
+  'NORMAL',
+  'HIGH',
+  'URGENT',
+] as const
+
+const ADMIN_CUSTOMER_SUPPORT_TICKET_CATEGORIES = [
+  'BUG',
+  'BILLING',
+  'ACCOUNT',
+  'FEATURE_REQUEST',
+  'OTHER',
+] as const
+
+export type AdminCustomerSupportTicketStatus =
+  (typeof ADMIN_CUSTOMER_SUPPORT_TICKET_STATUSES)[number]
+
+export type AdminCustomerSupportTicketPriority =
+  (typeof ADMIN_CUSTOMER_SUPPORT_TICKET_PRIORITIES)[number]
+
+export type AdminCustomerSupportTicketCategory =
+  (typeof ADMIN_CUSTOMER_SUPPORT_TICKET_CATEGORIES)[number] | (string & {})
+
+export type AdminCustomerSupportTicketRequester = {
+  id: string | null
+  name: string
+  email: string | null
+  phone: string | null
+}
+
+export type AdminCustomerSupportTicketAssignee = {
+  id: string
+  name: string
+}
+
+export type AdminCustomerSupportTicketMessage = {
+  id: string | number
+  ticket_id?: string
+  author_type: string
+  author_id?: string | null
+  author_name: string
+  body: string
+  is_internal: boolean
+  created_at: string | null
+}
+
+export type AdminCustomerSupportTicket = {
+  id: string
+  number: string
+  subject: string
+  category: AdminCustomerSupportTicketCategory
+  priority: AdminCustomerSupportTicketPriority
+  status: AdminCustomerSupportTicketStatus
+  requester_type: string
+  requester: AdminCustomerSupportTicketRequester
+  assignee: AdminCustomerSupportTicketAssignee | null
+  last_activity_at: string | null
+  resolved_at: string | null
+  closed_at: string | null
+  created_at: string | null
+  messages?: AdminCustomerSupportTicketMessage[]
+}
+
+export type AdminCustomerSupportTicketDetail = AdminCustomerSupportTicket & {
+  messages: AdminCustomerSupportTicketMessage[]
+}
+
+export type AdminCustomerSupportTicketPaginationMeta = {
+  current_page: number
+  from: number | null
+  last_page: number
+  per_page: number
+  to: number | null
+  total: number
+}
+
+export type AdminCustomerSupportTicketList = {
+  data: AdminCustomerSupportTicket[]
+  meta: AdminCustomerSupportTicketPaginationMeta
+}
+
+export type AdminCustomerSupportTicketListParams = {
+  page?: number
+  perPage?: number
+  status?: AdminCustomerSupportTicketStatus
+  priority?: AdminCustomerSupportTicketPriority
+}
+
+export type UpdateAdminCustomerSupportTicketPayload = {
+  status?: AdminCustomerSupportTicketStatus
+  priority?: AdminCustomerSupportTicketPriority
+}
+
+export type ReplyAdminCustomerSupportTicketPayload = {
+  body: string
+  is_internal?: boolean
+}
+
 export type CreateAdminTablePayload = {
   outlet_id: string
   table_number: string
@@ -538,6 +645,210 @@ function parseAdminSupportTicket(value: unknown): AdminSupportTicket {
     created_at: typeof value.created_at === 'string' ? value.created_at : null,
     updated_at: typeof value.updated_at === 'string' ? value.updated_at : null,
     messages,
+  }
+}
+
+function parseCustomerSupportTicketStatus(
+  value: unknown,
+): AdminCustomerSupportTicketStatus {
+  if (
+    typeof value === 'string' &&
+    (ADMIN_CUSTOMER_SUPPORT_TICKET_STATUSES as readonly string[]).includes(
+      value,
+    )
+  ) {
+    return value as AdminCustomerSupportTicketStatus
+  }
+  throw new Error('Status tiket pelanggan tidak valid.')
+}
+
+function parseCustomerSupportTicketPriority(
+  value: unknown,
+): AdminCustomerSupportTicketPriority {
+  if (
+    typeof value === 'string' &&
+    (ADMIN_CUSTOMER_SUPPORT_TICKET_PRIORITIES as readonly string[]).includes(
+      value,
+    )
+  ) {
+    return value as AdminCustomerSupportTicketPriority
+  }
+  throw new Error('Prioritas tiket pelanggan tidak valid.')
+}
+
+function parseCustomerSupportTicketCategory(
+  value: unknown,
+): AdminCustomerSupportTicketCategory {
+  if (typeof value === 'string' && value.trim().length > 0) {
+    return value.trim()
+  }
+  throw new Error('Kategori tiket pelanggan tidak valid.')
+}
+
+function parseCustomerSupportTicketRequester(
+  value: unknown,
+): AdminCustomerSupportTicketRequester {
+  if (value === null || value === undefined) {
+    return {
+      id: null,
+      name: 'Pelanggan',
+      email: null,
+      phone: null,
+    }
+  }
+  if (!isRecord(value) || typeof value.name !== 'string') {
+    throw new Error('Pemohon tiket pelanggan tidak valid.')
+  }
+
+  return {
+    id: typeof value.id === 'string' ? value.id : null,
+    name: value.name,
+    email: typeof value.email === 'string' ? value.email : null,
+    phone: typeof value.phone === 'string' ? value.phone : null,
+  }
+}
+
+function parseCustomerSupportTicketAssignee(
+  value: unknown,
+): AdminCustomerSupportTicketAssignee | null {
+  if (value === null || value === undefined) return null
+  if (!isRecord(value) || typeof value.id !== 'string') {
+    throw new Error('Petugas tiket pelanggan tidak valid.')
+  }
+  const name =
+    typeof value.full_name === 'string'
+      ? value.full_name
+      : typeof value.name === 'string'
+        ? value.name
+        : null
+  if (!name) {
+    throw new Error('Petugas tiket pelanggan tidak valid.')
+  }
+
+  return { id: value.id, name }
+}
+
+function parseCustomerSupportTicketMessage(
+  value: unknown,
+): AdminCustomerSupportTicketMessage {
+  if (
+    !isRecord(value) ||
+    (typeof value.id !== 'string' && typeof value.id !== 'number') ||
+    typeof value.author_type !== 'string' ||
+    typeof value.author_name !== 'string' ||
+    typeof value.body !== 'string'
+  ) {
+    throw new Error('Pesan tiket pelanggan tidak valid.')
+  }
+
+  return {
+    id: value.id,
+    ticket_id:
+      typeof value.ticket_id === 'string' ? value.ticket_id : undefined,
+    author_type: value.author_type,
+    author_id: typeof value.author_id === 'string' ? value.author_id : null,
+    author_name: value.author_name,
+    body: value.body,
+    is_internal: value.is_internal === true,
+    created_at: typeof value.created_at === 'string' ? value.created_at : null,
+  }
+}
+
+function parseAdminCustomerSupportTicket(
+  value: unknown,
+): AdminCustomerSupportTicket {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    typeof value.number !== 'string' ||
+    !value.number.trim() ||
+    typeof value.subject !== 'string' ||
+    typeof value.requester_type !== 'string'
+  ) {
+    throw new Error('Respons tiket pelanggan tidak valid.')
+  }
+
+  let messages: AdminCustomerSupportTicketMessage[] | undefined
+  if (value.messages !== undefined) {
+    if (!Array.isArray(value.messages)) {
+      throw new Error('Percakapan tiket pelanggan tidak valid.')
+    }
+    messages = value.messages.map(parseCustomerSupportTicketMessage)
+  }
+
+  return {
+    id: value.id,
+    number: value.number,
+    subject: value.subject,
+    category: parseCustomerSupportTicketCategory(value.category),
+    priority: parseCustomerSupportTicketPriority(value.priority),
+    status: parseCustomerSupportTicketStatus(value.status),
+    requester_type: value.requester_type,
+    requester: parseCustomerSupportTicketRequester(value.requester),
+    assignee: parseCustomerSupportTicketAssignee(value.assignee),
+    last_activity_at:
+      typeof value.last_activity_at === 'string'
+        ? value.last_activity_at
+        : null,
+    resolved_at:
+      typeof value.resolved_at === 'string' ? value.resolved_at : null,
+    closed_at: typeof value.closed_at === 'string' ? value.closed_at : null,
+    created_at: typeof value.created_at === 'string' ? value.created_at : null,
+    messages,
+  }
+}
+
+function parseAdminCustomerSupportTicketDetail(
+  value: unknown,
+): AdminCustomerSupportTicketDetail {
+  const ticket = parseAdminCustomerSupportTicket(value)
+  if (!ticket.messages) {
+    throw new Error(
+      'Respons detail tiket pelanggan tidak menyertakan percakapan.',
+    )
+  }
+  return { ...ticket, messages: ticket.messages }
+}
+
+function parseCustomerSupportTicketPaginationMeta(
+  value: unknown,
+): AdminCustomerSupportTicketPaginationMeta {
+  if (!isRecord(value)) {
+    throw new Error('Metadata daftar tiket pelanggan tidak valid.')
+  }
+  const currentPage = value.current_page
+  const lastPage = value.last_page
+  const perPage = value.per_page
+  const total = value.total
+  if (
+    typeof currentPage !== 'number' ||
+    typeof lastPage !== 'number' ||
+    typeof perPage !== 'number' ||
+    typeof total !== 'number'
+  ) {
+    throw new Error('Metadata daftar tiket pelanggan tidak valid.')
+  }
+
+  return {
+    current_page: currentPage,
+    from: typeof value.from === 'number' ? value.from : null,
+    last_page: lastPage,
+    per_page: perPage,
+    to: typeof value.to === 'number' ? value.to : null,
+    total,
+  }
+}
+
+function parseAdminCustomerSupportTicketList(
+  value: unknown,
+): AdminCustomerSupportTicketList {
+  if (!isRecord(value) || !Array.isArray(value.data)) {
+    throw new Error('Respons daftar tiket pelanggan tidak valid.')
+  }
+
+  return {
+    data: value.data.map(parseAdminCustomerSupportTicket),
+    meta: parseCustomerSupportTicketPaginationMeta(value.meta),
   }
 }
 
@@ -1072,6 +1383,68 @@ export async function closeAdminSupportTicket(
 ): Promise<void> {
   await apiRequest<unknown>(
     `/api/v1/admin/support-tickets/${encodeURIComponent(ticketNumber)}/close`,
+    { method: 'POST' },
+  )
+}
+
+export async function getAdminCustomerSupportTickets(
+  params: AdminCustomerSupportTicketListParams = {},
+): Promise<AdminCustomerSupportTicketList> {
+  const query = new URLSearchParams()
+  if (params.page !== undefined) query.set('page', String(params.page))
+  if (params.perPage !== undefined)
+    query.set('per_page', String(params.perPage))
+  if (params.status) query.set('status', params.status)
+  if (params.priority) query.set('priority', params.priority)
+  const queryString = query.toString()
+
+  const response = await apiRequest<unknown>(
+    `/api/v1/admin/customer-support-tickets${queryString ? `?${queryString}` : ''}`,
+  )
+  return parseAdminCustomerSupportTicketList(response)
+}
+
+export async function getAdminCustomerSupportTicket(
+  ticketNumber: string,
+): Promise<AdminCustomerSupportTicketDetail> {
+  const response = await apiRequest<unknown>(
+    `/api/v1/admin/customer-support-tickets/${encodeURIComponent(ticketNumber)}`,
+  )
+  return parseAdminCustomerSupportTicketDetail(unwrapData(response))
+}
+
+export async function updateAdminCustomerSupportTicket(
+  ticketNumber: string,
+  payload: UpdateAdminCustomerSupportTicketPayload,
+): Promise<AdminCustomerSupportTicket> {
+  const response = await apiRequest<unknown>(
+    `/api/v1/admin/customer-support-tickets/${encodeURIComponent(ticketNumber)}`,
+    {
+      method: 'PATCH',
+      body: payload,
+    },
+  )
+  return parseAdminCustomerSupportTicket(unwrapData(response))
+}
+
+export async function replyAdminCustomerSupportTicket(
+  ticketNumber: string,
+  payload: ReplyAdminCustomerSupportTicketPayload,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/customer-support-tickets/${encodeURIComponent(ticketNumber)}/messages`,
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+}
+
+export async function closeAdminCustomerSupportTicket(
+  ticketNumber: string,
+): Promise<void> {
+  await apiRequest<unknown>(
+    `/api/v1/admin/customer-support-tickets/${encodeURIComponent(ticketNumber)}/close`,
     { method: 'POST' },
   )
 }
