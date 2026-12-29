@@ -109,6 +109,7 @@ export {
   type AdminTable,
   type AdminTableActiveSession,
   type AdminTableSession,
+  type AdminTableSessionOutletRef,
   type AdminSupportTicket,
   type AdminSupportTicketDetail,
   type AdminSupportTicketMessage,

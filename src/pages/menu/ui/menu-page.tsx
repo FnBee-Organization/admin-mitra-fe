@@ -35,7 +35,13 @@ import {
   CardTitle,
 } from '@/shared/ui/card'
 import { Checkbox } from '@/shared/ui/checkbox'
-import { Field, FieldGroup, FieldLabel } from '@/shared/ui/field'
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/shared/ui/field'
+import { ImageDropzone } from '@/shared/ui/image-dropzone'
 import { Input } from '@/shared/ui/input'
 import { Skeleton } from '@/shared/ui/skeleton'
 import {
@@ -48,6 +54,8 @@ import {
 } from '@/shared/ui/table'
 
 type PanelMode = 'create' | 'edit' | null
+
+const MAX_MENU_IMAGE_BYTES = 2 * 1024 * 1024
 
 function formatPrice(value: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -70,6 +78,7 @@ function MenuForm({
   onCancel: () => void
   onSave: (
     payload: CreateAdminMenuPayload | UpdateAdminMenuPayload,
+    imageFile?: File | null,
   ) => Promise<void>
 }) {
   const [categoryId, setCategoryId] = useState(
@@ -82,6 +91,7 @@ function MenuForm({
   const [prepTime, setPrepTime] = useState(String(menu?.prep_time_min ?? 10))
   const [isAvailable, setIsAvailable] = useState(menu?.is_available ?? true)
   const [isActive, setIsActive] = useState(menu?.is_active ?? true)
+  const [imageFile, setImageFile] = useState<File | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -100,6 +110,15 @@ function MenuForm({
       return
     }
 
+    if (
+      mode === 'create' &&
+      imageFile &&
+      imageFile.size > MAX_MENU_IMAGE_BYTES
+    ) {
+      toast.error('Ukuran foto menu maksimal 2 MB.')
+      return
+    }
+
     setIsSaving(true)
     try {
       if (mode === 'create') {
@@ -107,16 +126,19 @@ function MenuForm({
           toast.error('Pilih kategori menu.')
           return
         }
-        await onSave({
-          category_id: categoryId,
-          sku: sku.trim(),
-          name: name.trim(),
-          description: description.trim(),
-          price: parsedPrice,
-          is_available: isAvailable,
-          is_active: isActive,
-          prep_time_min: parsedPrepTime,
-        })
+        await onSave(
+          {
+            category_id: categoryId,
+            sku: sku.trim(),
+            name: name.trim(),
+            description: description.trim(),
+            price: parsedPrice,
+            is_available: isAvailable,
+            is_active: isActive,
+            prep_time_min: parsedPrepTime,
+          },
+          imageFile,
+        )
       } else {
         await onSave({
           price: parsedPrice,
@@ -135,7 +157,7 @@ function MenuForm({
         <CardTitle>{mode === 'create' ? 'Tambah Menu' : 'Edit Menu'}</CardTitle>
         <CardDescription>
           {mode === 'create'
-            ? 'Isi data dasar menu dan pilih kategorinya.'
+            ? 'Isi data dasar menu, pilih kategori, dan unggah foto menu jika tersedia.'
             : 'Endpoint edit mendukung harga, ketersediaan, dan status aktif.'}
         </CardDescription>
       </CardHeader>
@@ -201,6 +223,17 @@ function MenuForm({
                     onChange={(event) => setPrepTime(event.target.value)}
                     required
                   />
+                </Field>
+                <Field>
+                  <FieldLabel>Foto menu (opsional)</FieldLabel>
+                  <ImageDropzone
+                    accept="image/jpeg,image/png,image/webp"
+                    placeholder="Seret foto menu ke sini, atau klik untuk memilih"
+                    onChange={(file) => setImageFile(file)}
+                  />
+                  <FieldDescription>
+                    Format JPG, PNG, atau WEBP, maksimal 2 MB.
+                  </FieldDescription>
                 </Field>
               </>
             ) : (
@@ -358,11 +391,43 @@ export function MenuPage() {
 
   async function handleSave(
     payload: CreateAdminMenuPayload | UpdateAdminMenuPayload,
+    imageFile?: File | null,
   ) {
     try {
       if (panelMode === 'create') {
-        await createAdminMenu(payload as CreateAdminMenuPayload)
-        toast.success('Menu berhasil ditambahkan.')
+        const createdMenu = await createAdminMenu(
+          payload as CreateAdminMenuPayload,
+        )
+        if (imageFile) {
+          if (!createdMenu.id) {
+            toast.error(
+              'Menu berhasil ditambahkan, tetapi ID menu tidak tersedia untuk mengunggah foto.',
+            )
+          } else {
+            try {
+              await uploadAdminMenuImage(createdMenu.id, imageFile)
+              toast.success('Menu dan foto berhasil ditambahkan.')
+            } catch (uploadError) {
+              if (
+                uploadError instanceof ApiError &&
+                uploadError.status === 401
+              ) {
+                handleUnauthorized(uploadError.message)
+                return
+              }
+              toast.error(
+                uploadError instanceof ApiError
+                  ? `Menu berhasil ditambahkan, tetapi foto gagal diunggah: ${uploadError.message}`
+                  : 'Menu berhasil ditambahkan, tetapi foto gagal diunggah.',
+              )
+            }
+          }
+        } else {
+          toast.success('Menu berhasil ditambahkan.')
+        }
+        if (createdMenu.id) {
+          setSelectedMenuId(createdMenu.id)
+        }
       } else if (selectedMenuId) {
         const updatePayload: UpdateAdminMenuPayload = {
           price: payload.price,

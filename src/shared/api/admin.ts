@@ -274,22 +274,28 @@ export type AdminTable = {
   updated_at?: string
 }
 
+export type AdminTableSessionOutletRef =
+  | string
+  | {
+      id?: string
+      code?: string | null
+      name?: string | null
+    }
+
 export type AdminTableSession = {
   id: string
-  table_id?: string
-  table_number?: string
+  table_id?: string | null
+  table_number?: string | null
   table?: {
     id?: string
-    table_number?: string
-    outlet_name?: string
-    outlet?: {
-      name?: string
-    } | null
+    table_number?: string | null
+    outlet_id?: string | null
+    outlet_name?: string | null
+    outlet?: AdminTableSessionOutletRef | null
   } | null
-  outlet_name?: string
-  outlet?: {
-    name?: string
-  } | null
+  outlet_id?: string | null
+  outlet_name?: string | null
+  outlet?: AdminTableSessionOutletRef | null
   guest_count?: number
   opened_at?: string | null
   closed_at?: string | null
