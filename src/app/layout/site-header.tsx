@@ -8,6 +8,7 @@ import { ThemeToggle } from './theme-toggle'
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/settings': 'Pengaturan',
+  '/support-tickets': 'Tiket Bantuan',
   '/customer-support-tickets': 'Tiket Pelanggan',
 }
 

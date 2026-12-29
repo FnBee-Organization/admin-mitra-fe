@@ -551,6 +551,9 @@ export function SupportTicketsPage() {
                         const senderType = message.sender_type?.toLowerCase()
                         const isPartnerMessage = [
                           'partner',
+                          'partner_staff',
+                          'partner_admin',
+                          'staff',
                           'client',
                           'merchant',
                         ].includes(senderType ?? '')
