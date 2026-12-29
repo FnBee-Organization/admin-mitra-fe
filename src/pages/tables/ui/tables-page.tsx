@@ -13,6 +13,7 @@ import {
   getAdminTable,
   getAdminTableQrSvg,
   getAdminTables,
+  getAdminTablesPrintHtml,
   regenerateAdminTableQr,
   updateAdminTable,
   useAdminProfile,
@@ -24,7 +25,6 @@ import type {
   CreateAdminTablePayload,
   UpdateAdminTablePayload,
 } from '@/shared/api'
-import { API_BASE_URL } from '@/shared/config'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import {
@@ -475,6 +475,7 @@ export function TablesPage() {
   const [selectedTable, setSelectedTable] = useState<AdminTable | null>(null)
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isPrintingQr, setIsPrintingQr] = useState(false)
   const [isDownloadingQr, setIsDownloadingQr] = useState(false)
   const [isDeletingTable, setIsDeletingTable] = useState(false)
   const [isConfirmingDeleteTable, setIsConfirmingDeleteTable] = useState(false)
@@ -610,13 +611,40 @@ export function TablesPage() {
     }
   }
 
-  function openPrint() {
-    if (!outlets[0]) return
-    window.open(
-      `${API_BASE_URL}/api/v1/admin/tables/print?outlet_id=${encodeURIComponent(outlets[0].id)}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+  async function openPrint() {
+    const outletId =
+      selectedTable?.outlet_id ?? selectedTable?.outlet?.id ?? outlets[0]?.id
+    if (!outletId) {
+      toast.error('Belum ada outlet yang tersedia untuk dicetak.')
+      return
+    }
+    const printWindow = window.open('', '_blank')
+    setIsPrintingQr(true)
+    try {
+      const html = await getAdminTablesPrintHtml(outletId)
+      const blobUrl = URL.createObjectURL(
+        new Blob([html], { type: 'text/html;charset=utf-8' }),
+      )
+      if (printWindow) {
+        printWindow.location.href = blobUrl
+      } else {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer')
+      }
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
+    } catch (error) {
+      printWindow?.close()
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat membuka lembar cetak kartu QR.',
+        )
+      }
+    } finally {
+      setIsPrintingQr(false)
+    }
   }
 
   async function handleDownloadSelectedQr() {
@@ -655,11 +683,12 @@ export function TablesPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={openPrint}
+            onClick={() => void openPrint()}
+            disabled={isPrintingQr || outlets.length === 0}
             title="Membuka lembar cetak kartu QR, 9 kartu per halaman A4"
           >
             <PrinterIcon data-icon="inline-start" />
-            Cetak Kartu QR
+            {isPrintingQr ? 'Memuat...' : 'Cetak Kartu QR'}
           </Button>
           <Button
             type="button"

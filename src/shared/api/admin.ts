@@ -1273,6 +1273,18 @@ export async function getAdminTableQrSvg(id: string): Promise<string> {
   )
 }
 
+export async function getAdminTablesPrintHtml(
+  outletId: string,
+): Promise<string> {
+  return apiRequest<string>(
+    `/api/v1/admin/tables/print?outlet_id=${encodeURIComponent(outletId)}`,
+    {
+      responseType: 'text',
+      headers: { Accept: 'text/html' },
+    },
+  )
+}
+
 export async function createAdminTable(
   payload: CreateAdminTablePayload,
 ): Promise<AdminTable> {
@@ -1333,12 +1345,15 @@ export async function getAdminTableSessions(): Promise<AdminTableSession[]> {
   return unwrapData(response)
 }
 
-export async function closeAdminTableSession(id: string): Promise<void> {
+export async function closeAdminTableSession(
+  id: string,
+  options?: { force?: boolean },
+): Promise<void> {
   await apiRequest<unknown>(
     `/api/v1/admin/table-sessions/${encodeURIComponent(id)}/close`,
     {
       method: 'POST',
-      body: { force: false },
+      body: { force: options?.force ?? false },
     },
   )
 }

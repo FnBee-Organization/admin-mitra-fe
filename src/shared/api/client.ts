@@ -78,10 +78,12 @@ export async function apiRequest<T>(
     ...rest
   } = options
   const headers = new Headers(extraHeaders)
-  headers.set(
-    'Accept',
-    responseType === 'text' ? 'image/svg+xml' : 'application/json',
-  )
+  if (!headers.has('Accept')) {
+    headers.set(
+      'Accept',
+      responseType === 'text' ? 'image/svg+xml' : 'application/json',
+    )
+  }
 
   const session = getSession()
   if (session) {

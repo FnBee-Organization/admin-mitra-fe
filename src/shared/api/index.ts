@@ -23,6 +23,7 @@ export {
   getAdminTable,
   getAdminTableQrSvg,
   getAdminTables,
+  getAdminTablesPrintHtml,
   getAdminTableSessions,
   getAdminSupportTicket,
   getAdminSupportTickets,

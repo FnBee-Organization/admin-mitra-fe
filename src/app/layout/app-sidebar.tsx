@@ -126,13 +126,17 @@ export function AppSidebar({
   user,
   brandName,
   logoUrl,
+  onOpenAccount,
   onLogout,
+  isLoggingOut,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   user?: { name: string; email: string; avatar: string }
   brandName?: string
   logoUrl?: string | null
+  onOpenAccount?: () => void
   onLogout?: () => void
+  isLoggingOut?: boolean
 }) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -168,7 +172,12 @@ export function AppSidebar({
         />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={user ?? defaultUser} onLogout={onLogout} />
+        <NavUser
+          user={user ?? defaultUser}
+          onOpenAccount={onOpenAccount}
+          onLogout={onLogout}
+          isLoggingOut={isLoggingOut}
+        />
       </SidebarFooter>
     </Sidebar>
   )

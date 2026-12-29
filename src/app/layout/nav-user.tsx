@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
-  CircleUserRoundIcon,
   EllipsisVerticalIcon,
+  KeyRoundIcon,
   LogOutIcon,
   Settings2Icon,
 } from 'lucide-react'
@@ -32,14 +32,18 @@ function getInitials(name: string): string {
 
 export function NavUser({
   user,
+  onOpenAccount,
   onLogout,
+  isLoggingOut = false,
 }: {
   user: {
     name: string
     email: string
     avatar: string
   }
+  onOpenAccount?: () => void
   onLogout?: () => void
+  isLoggingOut?: boolean
 }) {
   const { isMobile } = useSidebar()
   const initials = getInitials(user.name)
@@ -95,9 +99,9 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link to="/settings" />}>
-                <CircleUserRoundIcon />
-                Profil Bisnis
+              <DropdownMenuItem onClick={onOpenAccount}>
+                <KeyRoundIcon />
+                Akun &amp; Keamanan
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link to="/settings" />}>
                 <Settings2Icon />
@@ -105,9 +109,9 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onLogout}>
+            <DropdownMenuItem onClick={onLogout} disabled={isLoggingOut}>
               <LogOutIcon />
-              Log out
+              {isLoggingOut ? 'Keluar...' : 'Log out'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

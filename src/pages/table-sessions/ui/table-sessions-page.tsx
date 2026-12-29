@@ -26,6 +26,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Field, FieldLabel } from '@/shared/ui/field'
 import { Skeleton } from '@/shared/ui/skeleton'
 import {
   Table,
@@ -147,6 +149,7 @@ export function TableSessionsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [closingSessionId, setClosingSessionId] = useState<string | null>(null)
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null)
+  const [forceClose, setForceClose] = useState(false)
 
   const tablesById = useMemo(
     () => new Map(tables.map((table) => [table.id, table])),
@@ -201,11 +204,12 @@ export function TableSessionsPage() {
   async function handleCloseSession(session: AdminTableSession) {
     setClosingSessionId(session.id)
     try {
-      await closeAdminTableSession(session.id)
+      await closeAdminTableSession(session.id, { force: forceClose })
       toast.success(
         `Sesi meja ${getTableNumber(session, tablesById)} berhasil ditutup.`,
       )
       setConfirmSessionId(null)
+      setForceClose(false)
       await loadSessions()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -325,32 +329,63 @@ export function TableSessionsPage() {
                       <TableCell className="text-right">
                         {isOpen ? (
                           isConfirming ? (
-                            <div className="flex flex-wrap justify-end gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => void handleCloseSession(session)}
-                                disabled={closingSessionId !== null}
+                            <div className="flex flex-col items-end gap-2">
+                              <Field
+                                orientation="horizontal"
+                                className="w-auto"
                               >
-                                {isClosing ? 'Menutup...' : 'Ya, tutup sesi'}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirmSessionId(null)}
-                                disabled={closingSessionId !== null}
-                              >
-                                Batal
-                              </Button>
+                                <FieldLabel
+                                  htmlFor={`force-close-${session.id}`}
+                                  className="text-xs font-normal"
+                                >
+                                  <Checkbox
+                                    id={`force-close-${session.id}`}
+                                    checked={forceClose}
+                                    onCheckedChange={(checked) =>
+                                      setForceClose(checked === true)
+                                    }
+                                    disabled={closingSessionId !== null}
+                                  />
+                                  <span>
+                                    Paksa tutup (abaikan pesanan aktif)
+                                  </span>
+                                </FieldLabel>
+                              </Field>
+                              <div className="flex flex-wrap justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() =>
+                                    void handleCloseSession(session)
+                                  }
+                                  disabled={closingSessionId !== null}
+                                >
+                                  {isClosing ? 'Menutup...' : 'Ya, tutup sesi'}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setConfirmSessionId(null)
+                                    setForceClose(false)
+                                  }}
+                                  disabled={closingSessionId !== null}
+                                >
+                                  Batal
+                                </Button>
+                              </div>
                             </div>
                           ) : (
                             <Button
                               type="button"
                               size="sm"
                               variant="outline"
-                              onClick={() => setConfirmSessionId(session.id)}
+                              onClick={() => {
+                                setForceClose(false)
+                                setConfirmSessionId(session.id)
+                              }}
                               disabled={closingSessionId !== null}
                             >
                               Tutup Sesi

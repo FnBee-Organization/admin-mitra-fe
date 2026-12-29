@@ -13,6 +13,7 @@ import {
   getAdminMenuCategories,
   getAdminMenus,
   getAdminModifierGroups,
+  getAdminOutlets,
   updateAdminMenu,
   updateAdminMenuModifierGroups,
   uploadAdminMenuImage,
@@ -22,6 +23,7 @@ import type {
   AdminMenu,
   AdminMenuCategory,
   AdminModifierGroup,
+  AdminOutlet,
   CreateAdminMenuPayload,
   UpdateAdminMenuPayload,
 } from '@/shared/api'
@@ -52,6 +54,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui/table'
+
+import {
+  MenuChannelPricesCard,
+  MenuOutletOverridesCard,
+} from './menu-pricing-cards'
 
 type PanelMode = 'create' | 'edit' | null
 
@@ -313,6 +320,7 @@ export function MenuPage() {
   const [menus, setMenus] = useState<AdminMenu[]>([])
   const [categories, setCategories] = useState<AdminMenuCategory[]>([])
   const [modifierGroups, setModifierGroups] = useState<AdminModifierGroup[]>([])
+  const [outlets, setOutlets] = useState<AdminOutlet[]>([])
   const [selectedMenuId, setSelectedMenuId] = useState<string | null>(null)
   const [selectedMenu, setSelectedMenu] = useState<AdminMenu | null>(null)
   const [panelMode, setPanelMode] = useState<PanelMode>(null)
@@ -337,16 +345,20 @@ export function MenuPage() {
   const loadMenus = useCallback(async () => {
     setIsLoading(true)
     try {
-      const [menuList, categoryList, groupList] = await Promise.all([
-        getAdminMenus(page),
-        getAdminMenuCategories(),
-        getAdminModifierGroups(),
-      ])
+      const [menuList, categoryList, groupList, outletList] = await Promise.all(
+        [
+          getAdminMenus(page),
+          getAdminMenuCategories(),
+          getAdminModifierGroups(),
+          getAdminOutlets().catch(() => null),
+        ],
+      )
       setMenus(menuList.data)
       setPage(menuList.meta.current_page)
       setLastPage(menuList.meta.last_page)
       setCategories(categoryList)
       setModifierGroups(groupList)
+      if (outletList) setOutlets(outletList.data)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         handleUnauthorized(error.message)
@@ -630,13 +642,19 @@ export function MenuPage() {
     if (!selectedMenuId) return
     try {
       await updateAdminMenuModifierGroups(selectedMenuId, groupIds)
+      const refreshed = await getAdminMenu(selectedMenuId)
+      setSelectedMenu(refreshed)
       toast.success('Grup modifier menu berhasil diperbarui.')
     } catch (error) {
-      toast.error(
-        error instanceof ApiError
-          ? error.message
-          : 'Tidak dapat memperbarui grup modifier.',
-      )
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error.message)
+      } else {
+        toast.error(
+          error instanceof ApiError
+            ? error.message
+            : 'Tidak dapat memperbarui grup modifier.',
+        )
+      }
     }
   }
 
@@ -973,58 +991,73 @@ export function MenuPage() {
               ) : null}
             </Card>
             {selectedMenu ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Grup Modifier</CardTitle>
-                  <CardDescription>
-                    Pilih grup yang tersedia untuk menu ini.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {modifierGroups.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Belum ada grup modifier.
-                    </p>
-                  ) : (
-                    <FieldGroup>
-                      {modifierGroups.map((group) => (
-                        <Field
-                          key={group.id}
-                          orientation="horizontal"
-                          className="w-auto"
-                        >
-                          <FieldLabel
-                            htmlFor={`menu-modifier-${group.id}`}
-                            className="font-normal"
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Grup Modifier</CardTitle>
+                    <CardDescription>
+                      Pilih grup yang tersedia untuk menu ini.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {modifierGroups.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Belum ada grup modifier.
+                      </p>
+                    ) : (
+                      <FieldGroup>
+                        {modifierGroups.map((group) => (
+                          <Field
+                            key={group.id}
+                            orientation="horizontal"
+                            className="w-auto"
                           >
-                            <Checkbox
-                              id={`menu-modifier-${group.id}`}
-                              checked={selectedMenu.modifier_groups?.some(
-                                (item) => item.id === group.id,
-                              )}
-                              onCheckedChange={(checked) =>
-                                void handleAttachModifiers(
-                                  modifierGroups
-                                    .filter((item) =>
-                                      item.id === group.id
-                                        ? checked === true
-                                        : (selectedMenu.modifier_groups?.some(
-                                            (selected) =>
-                                              selected.id === item.id,
-                                          ) ?? false),
-                                    )
-                                    .map((item) => item.id),
-                                )
-                              }
-                            />
-                            <span>{group.name}</span>
-                          </FieldLabel>
-                        </Field>
-                      ))}
-                    </FieldGroup>
-                  )}
-                </CardContent>
-              </Card>
+                            <FieldLabel
+                              htmlFor={`menu-modifier-${group.id}`}
+                              className="font-normal"
+                            >
+                              <Checkbox
+                                id={`menu-modifier-${group.id}`}
+                                checked={selectedMenu.modifier_groups?.some(
+                                  (item) => item.id === group.id,
+                                )}
+                                onCheckedChange={(checked) =>
+                                  void handleAttachModifiers(
+                                    modifierGroups
+                                      .filter((item) =>
+                                        item.id === group.id
+                                          ? checked === true
+                                          : (selectedMenu.modifier_groups?.some(
+                                              (selected) =>
+                                                selected.id === item.id,
+                                            ) ?? false),
+                                      )
+                                      .map((item) => item.id),
+                                  )
+                                }
+                              />
+                              <span>{group.name}</span>
+                            </FieldLabel>
+                          </Field>
+                        ))}
+                      </FieldGroup>
+                    )}
+                  </CardContent>
+                </Card>
+                <MenuOutletOverridesCard
+                  menu={selectedMenu}
+                  outlets={outlets}
+                  disabled={isMenuMutationPending}
+                  onMenuUpdated={setSelectedMenu}
+                  onUnauthorized={handleUnauthorized}
+                />
+                <MenuChannelPricesCard
+                  menu={selectedMenu}
+                  disabled={isMenuMutationPending}
+                  onMenuUpdated={setSelectedMenu}
+                  onUnauthorized={handleUnauthorized}
+                />
+              </>
             ) : null}
           </div>
         )}
