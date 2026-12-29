@@ -587,15 +587,30 @@ function parseAdminSupportTicketMessage(
     throw new Error('Pesan pada percakapan tiket tidak valid.')
   }
 
+  const senderType =
+    typeof value.author_type === 'string'
+      ? value.author_type
+      : typeof value.sender_type === 'string'
+        ? value.sender_type
+        : undefined
+  const senderName =
+    typeof value.author_name === 'string'
+      ? value.author_name
+      : typeof value.sender_name === 'string'
+        ? value.sender_name
+        : isRecord(value.author) && typeof value.author.name === 'string'
+          ? value.author.name
+          : isRecord(value.sender) && typeof value.sender.name === 'string'
+            ? value.sender.name
+            : null
+
   return {
     id:
       typeof value.id === 'string' || typeof value.id === 'number'
         ? value.id
         : undefined,
-    sender_type:
-      typeof value.sender_type === 'string' ? value.sender_type : undefined,
-    sender_name:
-      typeof value.sender_name === 'string' ? value.sender_name : null,
+    sender_type: senderType,
+    sender_name: senderName,
     body,
     created_at: typeof value.created_at === 'string' ? value.created_at : null,
   }
@@ -606,6 +621,7 @@ function parseAdminSupportTicket(value: unknown): AdminSupportTicket {
     throw new Error('Respons tiket bantuan tidak valid.')
   }
   const ticketNumber = [
+    value.number,
     value.partner_ticket_number,
     value.support_number,
     value.ticket_number,
@@ -636,6 +652,13 @@ function parseAdminSupportTicket(value: unknown): AdminSupportTicket {
     messages = value.messages.map(parseAdminSupportTicketMessage)
   }
 
+  const updatedAt =
+    typeof value.updated_at === 'string'
+      ? value.updated_at
+      : typeof value.last_activity_at === 'string'
+        ? value.last_activity_at
+        : null
+
   return {
     support_number: ticketNumber,
     subject: value.subject,
@@ -643,7 +666,7 @@ function parseAdminSupportTicket(value: unknown): AdminSupportTicket {
     priority: typeof value.priority === 'string' ? value.priority : null,
     status,
     created_at: typeof value.created_at === 'string' ? value.created_at : null,
-    updated_at: typeof value.updated_at === 'string' ? value.updated_at : null,
+    updated_at: updatedAt,
     messages,
   }
 }
