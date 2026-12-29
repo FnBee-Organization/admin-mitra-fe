@@ -4,15 +4,18 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/shared/ui/sidebar'
 
 export function NavSecondary({
+  label,
   items,
   ...props
 }: {
+  label?: string
   items: {
     title: string
     url: string
@@ -25,6 +28,7 @@ export function NavSecondary({
 
   return (
     <SidebarGroup {...props}>
+      {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
@@ -34,6 +38,7 @@ export function NavSecondary({
               <SidebarMenuItem key={item.title}>
                 {item.url !== '#' ? (
                   <SidebarMenuButton
+                    tooltip={item.title}
                     isActive={isActive}
                     render={<Link to={item.url} />}
                   >
@@ -41,7 +46,10 @@ export function NavSecondary({
                     <span>{item.title}</span>
                   </SidebarMenuButton>
                 ) : (
-                  <SidebarMenuButton render={<a href={item.url} />}>
+                  <SidebarMenuButton
+                    tooltip={item.title}
+                    render={<a href={item.url} />}
+                  >
                     {item.icon}
                     <span>{item.title}</span>
                   </SidebarMenuButton>

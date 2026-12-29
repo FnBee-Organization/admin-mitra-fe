@@ -27,68 +27,88 @@ import {
 } from '@/shared/ui/sidebar'
 
 import { NavMain } from './nav-main'
+import type { NavMainGroup } from './nav-main'
 import { NavSecondary } from './nav-secondary'
 import { NavUser } from './nav-user'
 
-const navMain = [
+const navMainGroups: NavMainGroup[] = [
   {
-    title: 'Dashboard',
-    url: '/dashboard',
-    icon: <LayoutDashboardIcon />,
+    items: [
+      {
+        title: 'Dashboard',
+        url: '/dashboard',
+        icon: <LayoutDashboardIcon />,
+      },
+    ],
   },
   {
-    title: 'Outlet',
-    url: '/outlets',
-    icon: <StoreIcon />,
+    label: 'Operasional',
+    items: [
+      {
+        title: 'Outlet',
+        url: '/outlets',
+        icon: <StoreIcon />,
+      },
+      {
+        title: 'Meja & QR',
+        url: '/tables',
+        icon: <TablePropertiesIcon />,
+      },
+      {
+        title: 'Sesi Meja',
+        url: '/table-sessions',
+        icon: <Clock3Icon />,
+      },
+    ],
   },
   {
-    title: 'Kategori Menu',
-    url: '/menu-categories',
-    icon: <ListTreeIcon />,
+    label: 'Katalog Menu',
+    items: [
+      {
+        title: 'Menu',
+        url: '/menu',
+        icon: <UtensilsIcon />,
+      },
+      {
+        title: 'Kategori Menu',
+        url: '/menu-categories',
+        icon: <ListTreeIcon />,
+      },
+      {
+        title: 'Modifier Menu',
+        url: '/modifier-menu',
+        icon: <SlidersHorizontalIcon />,
+      },
+    ],
   },
   {
-    title: 'Menu',
-    url: '/menu',
-    icon: <UtensilsIcon />,
+    label: 'Tim & Akses',
+    items: [
+      {
+        title: 'Staf',
+        url: '/staff',
+        icon: <UsersIcon />,
+      },
+      {
+        title: 'Role & Permission',
+        url: '/roles',
+        icon: <ShieldCheckIcon />,
+      },
+    ],
   },
-  {
-    title: 'Modifier Menu',
-    url: '/modifier-menu',
-    icon: <SlidersHorizontalIcon />,
-  },
-  {
-    title: 'Meja & QR',
-    url: '/tables',
-    icon: <TablePropertiesIcon />,
-  },
-  {
-    title: 'Sesi Meja',
-    url: '/table-sessions',
-    icon: <Clock3Icon />,
-  },
-  {
-    title: 'Tiket Bantuan',
-    url: '/support-tickets',
-    icon: <LifeBuoyIcon />,
-  },
+]
+
+const navSecondary = [
   {
     title: 'Tiket Pelanggan',
     url: '/customer-support-tickets',
     icon: <MessagesSquareIcon />,
   },
   {
-    title: 'Staf',
-    url: '/staff',
-    icon: <UsersIcon />,
+    title: 'Tiket Bantuan',
+    url: '/support-tickets',
+    icon: <LifeBuoyIcon />,
   },
-  {
-    title: 'Role & Permission',
-    url: '/roles',
-    icon: <ShieldCheckIcon />,
-  },
-]
-
-const navSecondary = [
   {
     title: 'Pengaturan',
     url: '/settings',
@@ -140,8 +160,12 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} />
-        <NavSecondary items={navSecondary} className="mt-auto" />
+        <NavMain groups={navMainGroups} />
+        <NavSecondary
+          label="Bantuan & Pengaturan"
+          items={navSecondary}
+          className="mt-auto"
+        />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user ?? defaultUser} onLogout={onLogout} />

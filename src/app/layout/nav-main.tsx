@@ -4,6 +4,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -15,40 +16,52 @@ export type NavMainItem = {
   icon?: ReactNode
 }
 
-export function NavMain({ items }: { items: NavMainItem[] }) {
+export type NavMainGroup = {
+  label?: string
+  items: NavMainItem[]
+}
+
+export function NavMain({ groups }: { groups: NavMainGroup[] }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
 
   return (
-    <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu>
-          {items.map((item) => {
-            const isActive = item.url !== '#' && pathname === item.url
+    <>
+      {groups.map((group, index) => (
+        <SidebarGroup key={group.label ?? `group-${index}`}>
+          {group.label ? (
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+          ) : null}
+          <SidebarGroupContent className="flex flex-col gap-1">
+            <SidebarMenu>
+              {group.items.map((item) => {
+                const isActive = item.url !== '#' && pathname === item.url
 
-            return (
-              <SidebarMenuItem key={item.title}>
-                {item.url !== '#' ? (
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={isActive}
-                    render={<Link to={item.url} />}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                ) : (
-                  <SidebarMenuButton tooltip={item.title} disabled>
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                )}
-              </SidebarMenuItem>
-            )
-          })}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    {item.url !== '#' ? (
+                      <SidebarMenuButton
+                        tooltip={item.title}
+                        isActive={isActive}
+                        render={<Link to={item.url} />}
+                      >
+                        {item.icon}
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                    ) : (
+                      <SidebarMenuButton tooltip={item.title} disabled>
+                        {item.icon}
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
+                    )}
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </>
   )
 }
