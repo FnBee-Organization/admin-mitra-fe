@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { RefreshCwIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -6,10 +6,17 @@ import { toast } from 'sonner'
 import {
   ApiError,
   closeAdminTableSession,
+  getAdminOutlets,
   getAdminTableSessions,
+  getAdminTables,
   useAdminProfile,
 } from '@/shared/api'
-import type { AdminTableSession } from '@/shared/api'
+import type {
+  AdminOutlet,
+  AdminTable,
+  AdminTableSession,
+  AdminTableSessionOutletRef,
+} from '@/shared/api'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import {
@@ -39,18 +46,84 @@ function formatOpenedAt(value?: string | null) {
   }).format(date)
 }
 
-function getTableNumber(session: AdminTableSession) {
-  return session.table?.table_number ?? session.table_number ?? '—'
+function readNonEmptyString(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
 }
 
-function getOutletName(session: AdminTableSession) {
-  return (
-    session.table?.outlet?.name ??
-    session.table?.outlet_name ??
-    session.outlet?.name ??
-    session.outlet_name ??
-    '—'
-  )
+function readOutletLabel(
+  outlet: AdminTableSessionOutletRef | null | undefined,
+): string | null {
+  if (typeof outlet === 'string') return readNonEmptyString(outlet)
+  return readNonEmptyString(outlet?.name) ?? readNonEmptyString(outlet?.code)
+}
+
+function getTableNumber(
+  session: AdminTableSession,
+  tablesById: ReadonlyMap<string, AdminTable>,
+) {
+  const directNumber =
+    readNonEmptyString(session.table?.table_number) ??
+    readNonEmptyString(session.table_number)
+  if (directNumber) return directNumber
+
+  const tableId =
+    readNonEmptyString(session.table_id) ??
+    readNonEmptyString(session.table?.id)
+  if (tableId) {
+    const number = readNonEmptyString(tablesById.get(tableId)?.table_number)
+    if (number) return number
+  }
+
+  return '—'
+}
+
+function getOutletName(
+  session: AdminTableSession,
+  tablesById: ReadonlyMap<string, AdminTable>,
+  outletsById: ReadonlyMap<string, AdminOutlet>,
+) {
+  const directName =
+    readOutletLabel(session.outlet) ??
+    readNonEmptyString(session.outlet_name) ??
+    readOutletLabel(session.table?.outlet) ??
+    readNonEmptyString(session.table?.outlet_name)
+  if (directName) return directName
+
+  const outletId =
+    readNonEmptyString(session.outlet_id) ??
+    (session.outlet && typeof session.outlet === 'object'
+      ? readNonEmptyString(session.outlet.id)
+      : null) ??
+    readNonEmptyString(session.table?.outlet_id) ??
+    (session.table?.outlet && typeof session.table.outlet === 'object'
+      ? readNonEmptyString(session.table.outlet.id)
+      : null)
+  if (outletId) {
+    const outlet = outletsById.get(outletId)
+    const outletName =
+      readNonEmptyString(outlet?.name) ?? readNonEmptyString(outlet?.code)
+    if (outletName) return outletName
+  }
+
+  const tableId =
+    readNonEmptyString(session.table_id) ??
+    readNonEmptyString(session.table?.id)
+  if (tableId) {
+    const table = tablesById.get(tableId)
+    if (table) {
+      const tableOutletName =
+        readOutletLabel(table.outlet) ??
+        readNonEmptyString(table.outlet_name) ??
+        readNonEmptyString(
+          outletsById.get(table.outlet_id ?? table.outlet?.id ?? '')?.name,
+        )
+      if (tableOutletName) return tableOutletName
+    }
+  }
+
+  return '—'
 }
 
 function isSessionOpen(session: AdminTableSession) {
@@ -68,10 +141,21 @@ export function TableSessionsPage() {
   const navigate = useNavigate()
   const { setProfile } = useAdminProfile()
   const [sessions, setSessions] = useState<AdminTableSession[]>([])
+  const [tables, setTables] = useState<AdminTable[]>([])
+  const [outlets, setOutlets] = useState<AdminOutlet[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [closingSessionId, setClosingSessionId] = useState<string | null>(null)
   const [confirmSessionId, setConfirmSessionId] = useState<string | null>(null)
+
+  const tablesById = useMemo(
+    () => new Map(tables.map((table) => [table.id, table])),
+    [tables],
+  )
+  const outletsById = useMemo(
+    () => new Map(outlets.map((outlet) => [outlet.id, outlet])),
+    [outlets],
+  )
 
   const handleUnauthorized = useCallback(
     (message: string) => {
@@ -86,8 +170,14 @@ export function TableSessionsPage() {
     setIsLoading(true)
     setLoadError(null)
     try {
-      const sessionList = await getAdminTableSessions()
+      const [sessionList, tableList, outletList] = await Promise.all([
+        getAdminTableSessions(),
+        getAdminTables().catch(() => null),
+        getAdminOutlets().catch(() => null),
+      ])
       setSessions(sessionList)
+      if (tableList) setTables(tableList)
+      if (outletList) setOutlets(outletList.data)
     } catch (error) {
       setSessions([])
       if (error instanceof ApiError && error.status === 401) {
@@ -112,7 +202,9 @@ export function TableSessionsPage() {
     setClosingSessionId(session.id)
     try {
       await closeAdminTableSession(session.id)
-      toast.success(`Sesi meja ${getTableNumber(session)} berhasil ditutup.`)
+      toast.success(
+        `Sesi meja ${getTableNumber(session, tablesById)} berhasil ditutup.`,
+      )
       setConfirmSessionId(null)
       await loadSessions()
     } catch (error) {
@@ -218,9 +310,11 @@ export function TableSessionsPage() {
                   return (
                     <TableRow key={session.id}>
                       <TableCell className="font-medium">
-                        {getTableNumber(session)}
+                        {getTableNumber(session, tablesById)}
                       </TableCell>
-                      <TableCell>{getOutletName(session)}</TableCell>
+                      <TableCell>
+                        {getOutletName(session, tablesById, outletsById)}
+                      </TableCell>
                       <TableCell>{session.guest_count ?? '—'}</TableCell>
                       <TableCell>{formatOpenedAt(session.opened_at)}</TableCell>
                       <TableCell>
